@@ -17,7 +17,8 @@
 | REQ-003 | rates are pooled counts with paired differences and bootstrap intervals; positive measures are geometric means | `basis.md` | `plan.md` step 1 / `evals/catch-rate/score.py` | aggregation tests | local proof | E-003 | ship | pass |
 | REQ-004 | three arms, alternating, every run kept | `basis.md` | `plan.md` steps 1, 4 / `evals/catch-rate/run.py` | schedule and end-to-end tests; stand-in dry run | local proof | E-003 | ship | pass |
 | REQ-005 | the report gives no rate before a counted run | `basis.md` | `plan.md` step 3 / `evals/catch-rate/REPORT.md` | status line | decision authority | E-004 | ship | pass |
-| REQ-012 (lean-core) | the 6a baseline on the untreated workflow | `../lean-core-from-ponytail/basis.md` | `plan.md` step 5 | independent run by the maintainer | independent verification | lean-core E-011 | defer | deferred |
+| REQ-006 | hand-started round on GitHub, read-only, key redacted | `basis.md` | `.github/workflows/catch-rate.yml`; `evals/catch-rate/run.py` | dispatch-only trigger; redaction | local proof | E-005 | ship after maintainer review | pass |
+| REQ-012 (lean-core) | the 6a baseline on the untreated workflow | `../lean-core-from-ponytail/basis.md` | `plan.md` step 5 | independent run dispatched by the maintainer | independent verification | E-006; lean-core E-011 | defer | deferred |
 
 ## Evidence chain
 

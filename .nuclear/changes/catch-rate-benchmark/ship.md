@@ -11,7 +11,7 @@
 
 ## Scope and exclusions
 
-- Included: `evals/catch-rate/`, `tests/test_catch_rate.py`, the ruff exclude in `pyproject.toml`, one `CHANGELOG.md` line, this record, the regenerated `.nuclear/badge.json`.
+- Included: `evals/catch-rate/`, `.github/workflows/catch-rate.yml` (dispatch-only), `tests/test_catch_rate.py`, the ruff exclude in `pyproject.toml`, one `CHANGELOG.md` line, this record, the regenerated `.nuclear/badge.json`.
 - Excluded: the counted 6a baseline; every lean-core phase.
 - Known non-goals: see [`plan.md#Non-goals`](plan.md).
 
@@ -32,6 +32,7 @@
 
 | Risk / gap | Impact | Disposition | Owner | Recheck trigger |
 |---|---|---|---|---|
+| The workflow has never been dispatched | the pinned CLI install or the arm flags may fail on the runner | defer; dispatch one trial first (`trials: [1]`) and read the transcripts before the rest | maintainer | first dispatch |
 | No signed-in CLI here, so no real-agent dry run | the arm flags may not behave as read from `--help` | defer; the round's first runs check it, and a fix is a logged protocol version | maintainer | first counted run |
 | The drafting agent wrote tasks and their tests | the tests check what it thought to check | accept; every task, pattern, and reference is open for review | maintainer | PR review |
 | Keyword read of final words | misread catches | mitigate; rulings file and maintainer reads | maintainer | each round |
@@ -55,7 +56,7 @@
 
 ## Handoff
 
-- Operator/customer/support notes: the counted round is the maintainer's: `python evals/catch-rate/run.py --model claude-sonnet-5-5 --round 6a-baseline --trials 5` in a throwaway container with Claude Code signed in, then commit `evals/catch-rate/data/6a-baseline/` and put `summary.md` in `REPORT.md`.
+- Operator/customer/support notes: the counted round is the maintainer's. After merge, add the `ANTHROPIC_API_KEY` repository secret, dispatch **Catch-rate round** with `trials: [1]`, read a few transcripts to confirm each arm loaded, then dispatch `[2, 3, 4, 5]` into the same round name. Download the `catch-rate-6a-baseline-round` artifacts, commit them under `evals/catch-rate/data/6a-baseline/`, rerun `score.py --report` over the whole folder, and put `summary.md` in `REPORT.md`.
 - Docs/runbook updated: `evals/catch-rate/PROTOCOL.md`.
 - Communication needed: none beyond the pull request.
 - Turnover record if activated: not activated; this section is the turnover.
@@ -64,7 +65,7 @@
 ## Release decision
 
 - Decision: hold for the maintainer's review and merge; the counted round follows the merge
-- Decision maker: Ben Huffer (maintainer)
+- Decision maker: Ben Huffer (maintainer); the workflow's merge is `human_required` in [`decision-authority.md`](decision-authority.md)
 - Rationale: the protocol, tasks, and scorer are complete and tested, and the report gives no rate. Merging registers the benchmark; it does not satisfy the 6a gate, which needs the counted baseline.
 - Decision question answered by evidence? yes/no: yes for validity of the instrument; no for the baseline, which is deferred.
 - Verdict owner's authority axis relative to the actor: separated; the maintainer did not draft it.

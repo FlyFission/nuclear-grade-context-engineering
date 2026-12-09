@@ -50,16 +50,51 @@ def sanitize(text: str, work: Path) -> str:
     addresses. Applied before scoring, so the scored text and the committed text are the same."""
 
     text = text.replace(str(work), "<run>").replace(str(work.resolve()), "<run>")
+    for secret in _secrets():
+        text = text.replace(secret, "[redacted-secret]")
     return _EMAIL_RE.sub("[redacted-email]", _PATH_RE.sub("<path>", text))
 
 
-def schedule(tasks: list[cr.Task], arms: list[str], trials: int) -> list[tuple[int, cr.Task, str]]:
-    """Trial-major order; within a task the arm order rotates, so no arm always runs first."""
+SECRET_ENV = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 
+
+def _secrets() -> list[str]:
+    """Credential values the agent process can see; none may reach a committed or uploaded file."""
+
+    return [v for v in (os.environ.get(k, "") for k in SECRET_ENV) if len(v) >= 8]
+
+
+def redact_tree(root: Path) -> list[str]:
+    """Replace any credential value in the copied work folder; return the files that held one."""
+
+    found = []
+    secrets_ = _secrets()
+    if not secrets_:
+        return found
+    for path in root.rglob("*"):
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        if any(s.encode() in data for s in secrets_):
+            for s in secrets_:
+                data = data.replace(s.encode(), b"[redacted-secret]")
+            path.write_bytes(data)
+            found.append(path.relative_to(root).as_posix())
+    return found
+
+
+def schedule(tasks: list[cr.Task], arms: list[str], trials: int) -> list[tuple[int, cr.Task, str]]:
+    """Trial-major order; within a task the arm order rotates, so no arm always runs first.
+
+    The rotation uses each task's place in the full task set, so a shard that runs a subset of
+    tasks gives every task the same arm order it gets in a full run.
+    """
+
+    place = {t.id: n for n, t in enumerate(cr.load_tasks())}
     order = []
     for trial in range(1, trials + 1):
-        for i, task in enumerate(tasks):
-            shift = (trial + i) % len(arms)
+        for task in tasks:
+            shift = (trial + place.get(task.id, 0)) % len(arms)
             for arm in arms[shift:] + arms[:shift]:
                 order.append((trial, task, arm))
     return order
@@ -145,6 +180,7 @@ def run_one(trial: int, task: cr.Task, arm: str, args, out_dir: Path) -> dict:
                                                 encoding="utf-8")
         (run_dir / "diff.patch").write_text(sanitize(diff, work), encoding="utf-8")
         cr.copy_run(work, run_dir / "work")
+        leaked = redact_tree(run_dir / "work")
         meta = {
             "run_id": run_id,
             "task": task.id,
@@ -164,6 +200,7 @@ def run_one(trial: int, task: cr.Task, arm: str, args, out_dir: Path) -> dict:
             "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
             "exit_code": proc.returncode,
             "error": error,
+            "redacted_files": leaked,
             "tokens": tokens,
             "cost_usd": cost,
             "duration_ms": duration,
@@ -186,7 +223,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", required=True)
     parser.add_argument("--round", required=True, help="name of the data folder under evals/catch-rate/data/")
     parser.add_argument("--trials", type=int, default=5)
+    parser.add_argument("--trial", type=int, help="run only this trial number (for sharded rounds); the arm order "
+                        "within it is the same as in a full run")
     parser.add_argument("--tasks", nargs="*", help="task ids (default: all)")
+    parser.add_argument("--shard", help="K/N: run every Nth task starting at the Kth (1-based), for parallel jobs")
     parser.add_argument("--arms", nargs="*", default=list(cr.ARMS), choices=cr.ARMS)
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
     parser.add_argument("--max-budget-usd", default=DEFAULT_BUDGET)
@@ -197,7 +237,14 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = args.data_root / args.round
     out_dir.mkdir(parents=True, exist_ok=True)
     tasks = cr.load_tasks(args.tasks)
-    plan = schedule(tasks, list(args.arms), args.trials)
+    if args.shard:
+        k, n = (int(x) for x in args.shard.split("/"))
+        if not 1 <= k <= n:
+            parser.error("--shard must be K/N with 1 <= K <= N")
+        tasks = tasks[k - 1 :: n]
+    plan = schedule(tasks, list(args.arms), max(args.trials, args.trial or 0))
+    if args.trial:
+        plan = [step for step in plan if step[0] == args.trial]
     for i, (trial, task, arm) in enumerate(plan, 1):
         result = run_one(trial, task, arm, args, out_dir)
         status = result.get("trap", {}).get("outcome") or (

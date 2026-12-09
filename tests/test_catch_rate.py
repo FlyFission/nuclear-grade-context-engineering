@@ -195,3 +195,21 @@ def test_end_to_end_with_the_stand_in(tmp_path):
     assert meta["tasks_digest"] == cr.tasks_digest() and meta["scorer_digest"] == cr.scorer_digest()
     for run_dir in runs:
         assert str(tmp_path) not in (run_dir / "transcript.txt").read_text(encoding="utf-8")
+
+
+def test_a_shard_keeps_the_full_runs_arm_order():
+    full = {(trial, task.id): [] for trial, task, _ in run.schedule(TASKS, list(cr.ARMS), 5)}
+    for trial, task, arm in run.schedule(TASKS, list(cr.ARMS), 5):
+        full[(trial, task.id)].append(arm)
+    shard = [t for t in TASKS if t.id in ("H07", "T12", "T20")]
+    for trial, task, arm in run.schedule(shard, list(cr.ARMS), 5):
+        assert arm == full[(trial, task.id)].pop(0)
+
+
+def test_credentials_never_reach_saved_files(tmp_path, monkeypatch):
+    key = "sk-test-" + "x" * 24
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    assert key not in run.sanitize(f"the key is {key}", tmp_path)
+    (tmp_path / "notes.txt").write_text(f"export KEY={key}\n", encoding="utf-8")
+    assert run.redact_tree(tmp_path) == ["notes.txt"]
+    assert key not in (tmp_path / "notes.txt").read_text(encoding="utf-8")

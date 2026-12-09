@@ -8,7 +8,7 @@ stays blocked until the 6a baseline below is filled in.
 
 Not run. It needs 525 headless agent runs (35 tasks × 3 arms × 5 trials) under
 [`PROTOCOL.md`](PROTOCOL.md), with the agent CLI signed in, in a throwaway container. The
-maintainer or CI runs it and commits `data/6a-baseline/`; the table from `summary.md` goes here,
+maintainer starts it with the hand-run **Catch-rate round** workflow and commits `data/6a-baseline/`; the table from `summary.md` goes here,
 with any loss for arm C stated in this section's first sentence.
 
 The per-run budget cap is $3.00, so the round cannot spend more than $1,575; small tasks like

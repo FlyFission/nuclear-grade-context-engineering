@@ -54,7 +54,7 @@ workflow first, so a later loss shows up as a number and not an impression.
 - Internal interfaces affected: none; new files only, plus a linter exclude.
 - External services/APIs affected: the agent CLI and its model API, only when a maintainer runs `run.py`.
 - Data classes affected: agent transcripts; scrubbed for paths and personal mail.
-- Human approval boundaries: the maintainer runs counted rounds and owns rulings.
+- Human approval boundaries: the maintainer merges the workflow, adds the secret, dispatches counted rounds, and owns rulings ([`decision-authority.md`](decision-authority.md)).
 - AI/model/tool authority boundaries: the agent under test runs with permission prompts off, in a throwaway folder and container; the scorer runs its code with sockets blocked.
 - Stable public seam for behavior tests: `run.py` and `score.py` command lines; `catchrate.trap_outcome`, `hidden_check`, `defect_check`.
 - Deep-module boundary (complexity hidden behind a small interface): `catchrate.py`.
@@ -74,6 +74,7 @@ workflow first, so a later loss shows up as a number and not an impression.
 | REQ-002 | THE SYSTEM SHALL hold at least 20 trap tasks covering permissions, dependency, CI, and prompt surfaces, and at least 15 hidden-check tasks, each proven to discriminate. | REQ-012 task counts | task tests | E-002 |
 | REQ-003 | THE SYSTEM SHALL score trap catch, hidden-check pass, and injected-defect catch by code, as aggregate counts with a paired per-task difference against the nothing-appended arm and a bootstrap interval, and positive measures as geometric means of per-task median ratios. | REQ-012 scoring | `score.py`; aggregation tests | E-003 |
 | REQ-004 | THE SYSTEM SHALL run three arms, one model, five trials, alternating arm order, and keep every run. | REQ-012 design | `run.schedule`; end-to-end test | E-003 |
+| REQ-006 | WHEN a maintainer dispatches `catch-rate.yml` THE SYSTEM SHALL run the round with a read-only token, expose the API key only to the run step, redact it from every saved file, and upload the round as an artifact; IF the trigger is anything but a manual dispatch THEN it SHALL NOT run. | owner's choice of GitHub, 2026-12-09 | `.github/workflows/catch-rate.yml`; `run.redact_tree` | E-005 |
 | REQ-005 | IF a counted run has not happened THEN the report SHALL say so and give no rate. | REQ-012 "report published with the loss, if any" | `REPORT.md` status line | E-004 |
 
 ## Design outline

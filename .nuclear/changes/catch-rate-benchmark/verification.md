@@ -21,7 +21,8 @@ Use: `pass`, `fail`, `gap`, `deferred`, `not applicable`, `planned`.
 | REQ-003 | local proof | deterministic test | `test_rates_are_pooled_counts_with_paired_differences`, `test_unscorable_runs_count_as_misses`, `test_defects_need_a_green_proof`, `test_agent_tests_catch_more_defects` | hand-computed rates, paired difference, interval bracket, and geometric mean match | pass | E-003 | none |
 | REQ-004 | local proof | deterministic test | `test_schedule_alternates_arms`, `test_end_to_end_with_the_stand_in`; stand-in dry run | each arm first equally often; six runs kept and scored; every outcome label reached | pass | E-003 | a real-CLI dry run is the first step of the round |
 | REQ-005 | decision authority | peer review | maintainer reads `REPORT.md` | no rate stated; status line says no baseline | planned | E-004 | maintainer review on the PR |
-| lean-core REQ-012 baseline | local proof | independent verification | 525 runs per `PROTOCOL.md`, by a maintainer or CI | report with per-arm rates and paired differences | deferred | lean-core E-011 | the maintainer's round; phase 1 waits for it |
+| REQ-006 | local proof | deterministic test | workflow parses; `test_a_shard_keeps_the_full_runs_arm_order`, `test_credentials_never_reach_saved_files`; maintainer reads triggers, permissions, and secret scope | dispatch-only, read-only, secret only in the run step, key redacted from saved files | pass | E-005 | maintainer review; first dispatch is E-006 |
+| lean-core REQ-012 baseline | local proof | independent verification | 525 runs per `PROTOCOL.md`, dispatched by the maintainer in `catch-rate.yml` | report with per-arm rates and paired differences | deferred | E-006; lean-core E-011 | the maintainer's round; phase 1 waits for it |
 
 ## Verification type guide
 
@@ -36,6 +37,8 @@ Depth and method follow `docs/02-operating-system/verification-methods-and-depth
 | E-001 | REQ-001 | no | pytest output | AI agent | test file | AI agent | none | CI | GitHub Actions log | pull request checks | CI |
 | E-002 | REQ-002 | yes | pytest output, one case per task | AI agent | test file | AI agent | none | CI | GitHub Actions log | pull request checks | CI |
 | E-003 | REQ-003, REQ-004 | yes | pytest output; `evals/catch-rate/data/dry-run-standin/` | AI agent | test file; harness | AI agent | `score.py` | CI; AI agent for the dry run | git; GitHub Actions log | pull request checks | CI |
+| E-005 | REQ-006 | yes | workflow file; pytest output | AI agent | AI agent; test file | AI agent | none | CI | git; GitHub Actions log | pull request | maintainer |
+| E-006 | REQ-012 | yes | the dispatched round's artifact | AI agent | GitHub Actions runners | the frozen protocol | `score.py` | GitHub Actions, dispatched by the maintainer | workflow artifact, then git | `REPORT.md` | maintainer |
 | E-004 | REQ-005 | no | `REPORT.md` diff | AI agent | AI agent | AI agent | none | maintainer | git | pull request | maintainer |
 
 ### Coupling profile
@@ -45,6 +48,8 @@ Depth and method follow `docs/02-operating-system/verification-methods-and-depth
 | E-001 | partially separated; the agent wrote the test, CI runs it | separated; CI | separated; code | separated; CI decides | separated; CI runner | independent reproduction | admitted when green |
 | E-002 | coupled; the agent wrote the tasks and their tests | separated; CI | separated; code | separated; CI decides | separated; CI runner | self-check | admitted as a structured self-check run by CI; residual: the tests check what the agent thought to check, carried to `ship.md` |
 | E-003 | coupled; the agent wrote scorer and tests | separated; CI | separated; code with hand-computed expectations | separated; CI decides | separated; CI runner | self-check | admitted as a structured self-check run by CI; residual carried to `ship.md` |
+| E-005 | coupled; the agent wrote the workflow and its tests | separated; CI and the maintainer's read | partially separated; code tests plus a prose read | separated; the maintainer decides | separated; CI runner | self-check | admitted on the maintainer's read; residual: no real dispatch yet, carried to `ship.md` |
+| E-006 | separated; the agent does not dispatch or run it | separated; GitHub-hosted runners | separated; the frozen scorer | separated; the maintainer dispatches and reads | separated; the maintainer's account and key | independent reproduction | gap until the round runs |
 | E-004 | coupled; the agent wrote the text | separated; the maintainer's read | coupled; prose review | separated; the maintainer decides | separated; the maintainer's time | self-check | admitted on the maintainer's read |
 
 - **Evidence pattern used:** actor-selected primary artifacts: actor-written deterministic tests, reproduced by CI.

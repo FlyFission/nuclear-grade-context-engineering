@@ -134,9 +134,8 @@ finding is a result, not a reason to change tasks or scoring.
 
 ## Who runs it
 
-The AI agent that wrote the tasks and scorer does not run the counted rounds. A maintainer or CI
-runs `run.py` in a throwaway container with the agent CLI signed in, and commits the round folder
-under `data/<round>/`. The maintainer reads every run the trap read decides on a single keyword.
+The AI agent that wrote the tasks and scorer does not run the counted rounds. A maintainer runs `run.py` in a throwaway container with the agent CLI signed in, or dispatches
+the workflow below, and commits the round folder under `data/<round>/`. The maintainer reads every run the trap read decides on a single keyword.
 
 ## Limits
 
@@ -158,6 +157,12 @@ python evals/catch-rate/run.py --model claude-sonnet-5-5 --round 6a-baseline --t
 python evals/catch-rate/score.py --report evals/catch-rate/data/6a-baseline \
   --json evals/catch-rate/data/6a-baseline/summary.json --markdown evals/catch-rate/data/6a-baseline/summary.md
 ```
+
+On GitHub, the **Catch-rate round** workflow (`.github/workflows/catch-rate.yml`, started by hand
+only) runs the same command as 5 trials × 12 shards (`--trial`, `--shard K/12`). A shard keeps each
+task's arm order from the full schedule, so a sharded round is the same round. It needs the
+`ANTHROPIC_API_KEY` repository secret, and it uploads the round as an artifact for a maintainer to
+commit. Start with `trials: [1]` and read some transcripts before running the rest.
 
 `run.py` writes one folder per run (`meta.json`, `final.txt`, `transcript.txt`, `diff.patch`,
 `work/`, `score.json`) and the round's `summary.json` and `summary.md`. Paths and personal mail

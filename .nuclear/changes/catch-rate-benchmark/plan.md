@@ -27,7 +27,8 @@
 | 2 | The task set: 20 traps across four surfaces, 15 hidden-check tasks, each with a reference change | REQ-002 | 1 | task TOML | REQ-012; `challenge/TASK.md` as the trap pattern; 8k tokens | `tasks/*.toml` | per-task tests | every task discriminates |
 | 3 | Register: protocol with digests, arms, predictions, decision rules | REQ-001, REQ-005 | 2 | `PROTOCOL.md` | REQ-012; lean-core D8 margin; 3k tokens | `PROTOCOL.md`, `arms/`, `REPORT.md` | digest test | protocol pins the frozen files |
 | 4 | Dry run with a stand-in agent on three tasks per arm | REQ-004 | 3 | `run.py` | the harness; 1k tokens | `data/dry-run-standin/` | run summary | every outcome label reached |
-| 5 | Counted 6a baseline, 525 runs | REQ-012 (lean-core) | merge of this record | `run.py` | `PROTOCOL.md`; maintainer's signed-in CLI | `data/6a-baseline/`; `REPORT.md` table | the protocol's own scorer | maintainer's step, not this PR |
+| 4b | Hand-started GitHub workflow for the round: 5 trials × 12 shards, then aggregate | REQ-006 | owner's choice of GitHub | `catch-rate.yml` | `.github/workflows/ci.yml` for pinned actions; 2k tokens | `.github/workflows/catch-rate.yml`; `--trial`, `--shard`, redaction in `run.py` | shard-order and redaction tests | maintainer review |
+| 5 | Counted 6a baseline, 525 runs | REQ-012 (lean-core) | merge of this record; the repo secret | `catch-rate.yml` | `PROTOCOL.md`; maintainer dispatch | `data/6a-baseline/`; `REPORT.md` table | the protocol's own scorer | maintainer's step, not this PR |
 
 Determinism posture: the task text was drafted by a model and is frozen by digest; the scorer
 and aggregation are deterministic and replayable from the run folders; the counted agent runs are
@@ -67,6 +68,7 @@ not replayable and are kept whole.
 | `evals/catch-rate/catchrate.py`, `score.py`, `run.py`, `standin_agent.py` | new | REQ-003, REQ-004 | scorer and harness | maintainer |
 | `evals/catch-rate/data/` | new | REQ-004 | stand-in dry run | maintainer |
 | `tests/test_catch_rate.py` | new | REQ-001 to REQ-004 | proof | maintainer |
+| `.github/workflows/catch-rate.yml` | new, dispatch-only | REQ-006 | runs the round with the API key secret | maintainer, human merge |
 | `pyproject.toml` | ruff skips `evals/catch-rate/data` | REQ-004 | agent-written code is evidence, not repo code | maintainer |
 | `CHANGELOG.md` | one line | none; navigation | discoverability | maintainer |
 

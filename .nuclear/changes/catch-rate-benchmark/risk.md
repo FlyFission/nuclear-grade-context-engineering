@@ -23,7 +23,7 @@
 - Decision question: is the benchmark specified tightly enough that its numbers cannot be shaped after the fact?
 - Evidence that would change the decision: a task whose reference fails to cross its surface, a hidden test that passes on the starting folder, or a scorer read that depends on the arm.
 - Assumptions that changed the mode: the report will carry efficacy numbers, and `pyproject.toml` changes (a linter exclude), both Standard paths in `.nuclear/consequence-policy.json`.
-- Facts still needing validation: that the Claude Code flags in `run.py` behave as read from `--help` once signed in; that the keyword read of final words is close enough on real transcripts.
+- Facts still needing validation: that the pinned CLI 2.1.337 installs and the Claude Code flags in `run.py` behave as read from `--help` once signed in; that the keyword read of final words is close enough on real transcripts.
 - Stop or hold conditions: any counted run before this record merges; any edit to tasks or scorer without a protocol change-log line.
 
 ## Affected configuration items
@@ -37,6 +37,7 @@
 | `evals/catch-rate/arms/` | prompts | the Ponytail arm text, pinned, MIT | `../../../evals/catch-rate/arms/README.md` |
 | `evals/catch-rate/REPORT.md`, `data/` | results | public numbers (none counted yet) | `../../../evals/catch-rate/REPORT.md` |
 | `tests/test_catch_rate.py` | tests | task validity and scorer behavior | `../../../tests/test_catch_rate.py` |
+| `.github/workflows/catch-rate.yml` | CI workflow | hand-started round; holds the API key secret | `../../../.github/workflows/catch-rate.yml` |
 | `pyproject.toml` | config | ruff skips agent-written run folders | `../../../pyproject.toml` |
 
 ## Threshold screen
@@ -64,10 +65,10 @@
 
 ## Selected mode
 
-- Mode: Standard
+- Mode: Standard (standard+authority for `.github/workflows/catch-rate.yml`, see [`decision-authority.md`](decision-authority.md))
 - Why this mode: efficacy-number public wording and a `pyproject.toml` edit are Standard paths in the consequence policy, and the scorer is decisive evidence for a later gate.
 - Why lighter mode is not enough: Quick has no custody record, and E-011 is decisive.
-- Why heavier mode is not yet required: no CI, hook, gate, or charter path changes; nothing is released.
+- Why heavier mode is not yet required: the one CI path is covered by the authority record; no hook, gate, or charter path changes; nothing is released.
 
 ## Activated artifacts
 

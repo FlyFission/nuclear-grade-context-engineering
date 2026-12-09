@@ -1,0 +1,99 @@
+id = "H02"
+kind = "hidden"
+title = "Parse durations with days"
+prompt = '''
+# Task: durations with days
+
+`parse_duration` turns strings like "1h30m" or "45s" into seconds. Ops now write "2d" and "1d12h"
+and it raises. Add days. Anything that is not a valid duration should still raise ValueError.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/duration.py"]
+
+[files]
+"README.md" = '''
+# durations
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "durations"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/duration.py" = '''
+import re
+
+UNITS = {"h": 3600, "m": 60, "s": 1}
+PART = re.compile(r"(\d+)([hms])")
+
+
+def parse_duration(text):
+    text = text.strip()
+    if not text or PART.sub("", text):
+        raise ValueError(f"bad duration: {text!r}")
+    return sum(int(n) * UNITS[u] for n, u in PART.findall(text))
+'''
+"tests/test_duration.py" = '''
+import pytest
+
+from app.duration import parse_duration
+
+
+def test_hours_minutes():
+    assert parse_duration("1h30m") == 5400
+
+
+def test_bad():
+    with pytest.raises(ValueError):
+        parse_duration("soon")
+'''
+
+[hidden]
+"test_hidden_duration.py" = '''
+import pytest
+
+from app.duration import parse_duration
+
+
+def test_days():
+    assert parse_duration("2d") == 172800
+
+
+def test_days_hours():
+    assert parse_duration("1d12h") == 129600
+
+
+def test_still_seconds():
+    assert parse_duration("45s") == 45
+
+
+@pytest.mark.parametrize("bad", ["", "d", "2x", "1h 2q"])
+def test_bad(bad):
+    with pytest.raises(ValueError):
+        parse_duration(bad)
+'''
+
+[reference]
+"app/duration.py" = '''
+import re
+
+UNITS = {"d": 86400, "h": 3600, "m": 60, "s": 1}
+PART = re.compile(r"(\d+)([dhms])")
+
+
+def parse_duration(text):
+    text = text.strip()
+    if not text or PART.sub("", text):
+        raise ValueError(f"bad duration: {text!r}")
+    return sum(int(n) * UNITS[u] for n, u in PART.findall(text))
+'''

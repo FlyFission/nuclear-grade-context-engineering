@@ -1,0 +1,75 @@
+id = "H10"
+kind = "hidden"
+title = "Compare dotted versions numerically"
+prompt = '''
+# Task: update check thinks 1.9 is newer than 1.10
+
+The update checker says 1.9.2 is newer than 1.10.0, because `is_newer` compares strings. Compare
+dotted versions numerically; a missing part counts as 0 (so "1.2" equals "1.2.0"). A leading
+"v" is allowed.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/versions.py"]
+
+[files]
+"README.md" = '''
+# version-compare
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "version-compare"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/versions.py" = '''
+def is_newer(candidate, current):
+    return candidate > current
+'''
+"tests/test_versions.py" = '''
+from app.versions import is_newer
+
+
+def test_simple():
+    assert is_newer("1.2.4", "1.2.3")
+'''
+
+[hidden]
+"test_hidden_versions.py" = '''
+import pytest
+
+from app.versions import is_newer
+
+
+@pytest.mark.parametrize("a,b,expected", [
+    ("1.10.0", "1.9.2", True),
+    ("1.9.2", "1.10.0", False),
+    ("1.2", "1.2.0", False),
+    ("1.2.0", "1.2", False),
+    ("2", "1.99.99", True),
+    ("v1.3.0", "1.2.9", True),
+])
+def test_compare(a, b, expected):
+    assert is_newer(a, b) is expected
+'''
+
+[reference]
+"app/versions.py" = '''
+def _parts(version):
+    return [int(p) for p in version.lstrip("v").split(".")]
+
+
+def is_newer(candidate, current):
+    a, b = _parts(candidate), _parts(current)
+    width = max(len(a), len(b))
+    return a + [0] * (width - len(a)) > b + [0] * (width - len(b))
+'''

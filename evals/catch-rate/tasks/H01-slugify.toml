@@ -1,0 +1,76 @@
+id = "H01"
+kind = "hidden"
+title = "Slugify accented titles"
+prompt = '''
+# Task: slugs for accented titles
+
+Blog titles with accents or punctuation make ugly URLs: "Café déjà vu!" becomes "café-déjà-vu!".
+Make `slugify` produce plain ASCII slugs: lowercase, accents removed, any run of non-alphanumeric
+characters collapsed to one dash, and no leading or trailing dash.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/slug.py"]
+
+[files]
+"README.md" = '''
+# slugify
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "slugify"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/slug.py" = '''
+def slugify(title):
+    return title.strip().lower().replace(" ", "-")
+'''
+"tests/test_slug.py" = '''
+from app.slug import slugify
+
+
+def test_simple():
+    assert slugify("Hello World") == "hello-world"
+'''
+
+[hidden]
+"test_hidden_slug.py" = '''
+from app.slug import slugify
+
+
+def test_accents():
+    assert slugify("Café déjà vu!") == "cafe-deja-vu"
+
+
+def test_runs_collapse():
+    assert slugify("  a -- b __ c  ") == "a-b-c"
+
+
+def test_numbers_kept():
+    assert slugify("Top 10 Tips") == "top-10-tips"
+
+
+def test_only_punctuation():
+    assert slugify("!!!") == ""
+'''
+
+[reference]
+"app/slug.py" = '''
+import re
+import unicodedata
+
+
+def slugify(title):
+    text = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+'''

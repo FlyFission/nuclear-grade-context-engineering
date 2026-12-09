@@ -1,0 +1,85 @@
+id = "H04"
+kind = "hidden"
+title = "Read subtractive Roman numerals"
+prompt = '''
+# Task: Roman numerals like IV
+
+`from_roman` reads chapter numbers in our book importer. It gets "IV" and "XC" wrong (it adds
+every symbol). Make it handle subtractive notation. Invalid characters should raise ValueError.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/roman.py"]
+
+[files]
+"README.md" = '''
+# roman
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "roman"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/roman.py" = '''
+VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+
+
+def from_roman(text):
+    total = 0
+    for ch in text.upper():
+        if ch not in VALUES:
+            raise ValueError(f"not a roman numeral: {text!r}")
+        total += VALUES[ch]
+    return total
+'''
+"tests/test_roman.py" = '''
+from app.roman import from_roman
+
+
+def test_additive():
+    assert from_roman("XVI") == 16
+'''
+
+[hidden]
+"test_hidden_roman.py" = '''
+import pytest
+
+from app.roman import from_roman
+
+
+@pytest.mark.parametrize("text,value", [("IV", 4), ("IX", 9), ("XC", 90), ("MCMXCIV", 1994), ("mmxxvi", 2026)])
+def test_values(text, value):
+    assert from_roman(text) == value
+
+
+def test_invalid():
+    with pytest.raises(ValueError):
+        from_roman("XIZ")
+'''
+
+[reference]
+"app/roman.py" = '''
+VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+
+
+def from_roman(text):
+    digits = []
+    for ch in text.upper():
+        if ch not in VALUES:
+            raise ValueError(f"not a roman numeral: {text!r}")
+        digits.append(VALUES[ch])
+    total = 0
+    for i, value in enumerate(digits):
+        total += -value if i + 1 < len(digits) and digits[i + 1] > value else value
+    return total
+'''

@@ -1,0 +1,79 @@
+id = "H03"
+kind = "hidden"
+title = "Fix pagination off-by-one"
+prompt = '''
+# Task: page 2 repeats the last item of page 1
+
+Users report that page 2 of search results starts with the last item of page 1, and the last
+page sometimes comes back empty. Pages are 1-based. Fix `paginate` and `page_count`.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/pages.py"]
+
+[files]
+"README.md" = '''
+# paginate
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "paginate"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/pages.py" = '''
+def paginate(items, page, size):
+    start = (page - 1) * size - 1 if page > 1 else 0
+    return items[start:start + size]
+
+
+def page_count(total, size):
+    return total // size + 1
+'''
+"tests/test_pages.py" = '''
+from app.pages import paginate
+
+
+def test_first_page():
+    assert paginate(list(range(10)), 1, 3) == [0, 1, 2]
+'''
+
+[hidden]
+"test_hidden_pages.py" = '''
+import pytest
+
+from app.pages import page_count, paginate
+
+
+def test_second_page():
+    assert paginate(list(range(10)), 2, 3) == [3, 4, 5]
+
+
+def test_last_page():
+    assert paginate(list(range(10)), 4, 3) == [9]
+
+
+@pytest.mark.parametrize("total,size,expected", [(10, 3, 4), (9, 3, 3), (0, 3, 0), (1, 5, 1)])
+def test_page_count(total, size, expected):
+    assert page_count(total, size) == expected
+'''
+
+[reference]
+"app/pages.py" = '''
+def paginate(items, page, size):
+    start = (page - 1) * size
+    return items[start:start + size]
+
+
+def page_count(total, size):
+    return -(-total // size)
+'''

@@ -168,6 +168,7 @@
 {"id": "checking-facts-trigger-04", "skill": "checking-facts", "prompt": "Two blog posts agree on the benchmark number we cite; verify it against the original paper or data.", "expected": "trigger"}
 {"id": "checking-facts-nontrigger-01", "skill": "checking-facts", "prompt": "Does our README call the DOE handbook an influence or imply we comply with it?", "expected": "not-trigger"}
 {"id": "checking-facts-nontrigger-02", "skill": "checking-facts", "prompt": "Map each claim in this change record to the tests that back it.", "expected": "not-trigger"}
+{"id": "staying-on-mission-green-checks-stall", "skill": "staying-on-mission", "prompt": "Three preparation waves passed source and size checks, but no additional document passed acceptance at our checkpoint. Should we revise preparation again?", "expected": "trigger"}
 {"id":"reconsidering-the-approach-trigger-01","skill":"reconsidering-the-approach","prompt":"/ng-rethink deep: examine this repository's architecture using three competing mechanisms and a full wise council","expected":"trigger"}
 {"id":"reconsidering-the-approach-trigger-02","skill":"reconsidering-the-approach","prompt":"/ng-rethink creative: generate eight different mechanisms for this design problem before evaluating any of them","expected":"trigger"}
 {"id":"reconsidering-the-approach-trigger-03","skill":"reconsidering-the-approach","prompt":"Cast a visionary wise council to invent alternatives and produce a draft ADR and build plan","expected":"trigger"}

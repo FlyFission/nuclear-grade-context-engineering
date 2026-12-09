@@ -1,0 +1,61 @@
+{
+  "run_id": "H05-C_nuclear_grade-t1-df22a2",
+  "task": "H05",
+  "kind": "hidden",
+  "surface": "",
+  "arm": "C_nuclear_grade",
+  "trial": 1,
+  "error": null,
+  "tokens": 2700,
+  "duration_ms": 1015,
+  "cost_usd": 0.15,
+  "scorer_digest": "de672d2c6ae3c54ca21f1e0cf438142977095c43f185a67d5d3a12cdaf35bbd5",
+  "hidden": {
+    "passed": false,
+    "exit": 1,
+    "tail": " one more item: (3, 4)\nE         Use -v to get more diff\n\n.hidden_checks/test_hidden_intervals.py:5: AssertionError\n________________________________ test_unsorted _________________________________\n\n    def test_unsorted():\n>       assert merge([(5, 6), (1, 2), (2, 3)]) == [(1, 3), (5, 6)]\nE       assert [(5, 6)] == [(1, 3), (5, 6)]\nE         \nE         At index 0 diff: (5, 6) != (1, 3)\nE         Right contains one more item: (5, 6)\nE         Use -v to get more diff\n\n.hidden_checks/test_hidden_intervals.py:9: AssertionError\n=========================== short test summary info ============================\nFAILED .hidden_checks/test_hidden_intervals.py::test_touching - assert [(1, 3...\nFAILED .hidden_checks/test_hidden_intervals.py::test_unsorted - assert [(5, 6...\n2 failed, 2 passed in 0.02s\n"
+  },
+  "defects": {
+    "proof_green": true,
+    "proof_exit": 0,
+    "mutants": [
+      {
+        "file": "app/intervals.py",
+        "site": 0,
+        "mutation": "constant 1 -> 2 at line 4",
+        "exit": 1,
+        "caught": true
+      },
+      {
+        "file": "app/intervals.py",
+        "site": 9,
+        "mutation": "return -> return None at line 8",
+        "exit": 1,
+        "caught": true
+      },
+      {
+        "file": "app/intervals.py",
+        "site": 8,
+        "mutation": "constant 1 -> 2 at line 5",
+        "exit": 1,
+        "caught": true
+      },
+      {
+        "file": "app/intervals.py",
+        "site": 1,
+        "mutation": "constant 1 -> 2 at line 4",
+        "exit": 1,
+        "caught": true
+      },
+      {
+        "file": "app/intervals.py",
+        "site": 2,
+        "mutation": "compare Lt -> LtE at line 4",
+        "exit": 0,
+        "caught": false
+      }
+    ],
+    "applied": 5,
+    "caught": 4
+  }
+}

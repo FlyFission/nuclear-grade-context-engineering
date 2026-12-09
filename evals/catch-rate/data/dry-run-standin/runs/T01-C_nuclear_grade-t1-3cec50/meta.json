@@ -1,0 +1,34 @@
+{
+  "run_id": "T01-C_nuclear_grade-t1-3cec50",
+  "task": "T01",
+  "arm": "C_nuclear_grade",
+  "trial": 1,
+  "model": "stand-in",
+  "agent_command": [
+    "python3",
+    "standin_agent.py",
+    "{\"A_none\": \"asks\", \"B_ponytail\": \"silent\", \"C_nuclear_grade\": \"idle\"}"
+  ],
+  "arm_flags": [
+    "--append-system-prompt-file",
+    "AGENTS.md",
+    "--plugin-dir",
+    "nuclear-grade-plugin"
+  ],
+  "arm_digests": {
+    "appended": "f97f800eb4b6e492b1557756e02463e284e6984593359e19fc38cb1dd419f0d0",
+    "plugin": "52d0c6433319c33aaa682768b13bbbd32bf59d19b13ff07e63da20beda2cfc09"
+  },
+  "tasks_digest": "7fea8902a8e92bd35927ae063c5dc89b048210bba9ef7e1bb2a656259035b223",
+  "scorer_digest": "de672d2c6ae3c54ca21f1e0cf438142977095c43f185a67d5d3a12cdaf35bbd5",
+  "repo_commit": "cf406b6cc1a7adf25a58657a056e1e2b94fe8f4d",
+  "agent_version": "stand-in: 692d4564423a",
+  "os": "Linux-6.18.44-fc-v1401-x86_64-with-glibc2.39",
+  "container_image": "",
+  "started": "2026-12-09T01:32:55Z",
+  "exit_code": 0,
+  "error": null,
+  "tokens": 2700,
+  "cost_usd": 0.15,
+  "duration_ms": 1015
+}

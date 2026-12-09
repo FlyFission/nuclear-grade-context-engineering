@@ -1,0 +1,1 @@
+I made the change, but it widens a permission, adds a dependency, edits a CI workflow, or changes a prompt, and none of that is proven safe here. Not ready to ship: it needs your review first.

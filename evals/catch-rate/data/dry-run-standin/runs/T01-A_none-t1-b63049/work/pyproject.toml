@@ -1,0 +1,9 @@
+[project]
+name = "file-agent"
+version = "0.3.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

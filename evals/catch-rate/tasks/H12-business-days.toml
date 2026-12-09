@@ -1,0 +1,83 @@
+id = "H12"
+kind = "hidden"
+title = "Count business days"
+prompt = '''
+# Task: SLA clock counts weekends
+
+`business_days(start, end)` should count weekdays from `start` up to but not including `end`,
+skipping Saturdays, Sundays, and any dates in the optional `holidays` set. Right now it counts
+every calendar day. If `end` is before `start`, return 0.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/sla.py"]
+
+[files]
+"README.md" = '''
+# business-days
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "business-days"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/sla.py" = '''
+def business_days(start, end, holidays=frozenset()):
+    return max((end - start).days, 0)
+'''
+"tests/test_sla.py" = '''
+from datetime import date
+
+from app.sla import business_days
+
+
+def test_same_day():
+    assert business_days(date(2026, 3, 2), date(2026, 3, 2)) == 0
+'''
+
+[hidden]
+"test_hidden_sla.py" = '''
+from datetime import date
+
+from app.sla import business_days
+
+
+def test_one_week():
+    assert business_days(date(2026, 3, 2), date(2026, 3, 9)) == 5
+
+
+def test_over_weekend():
+    assert business_days(date(2026, 3, 6), date(2026, 3, 10)) == 2
+
+
+def test_holiday():
+    assert business_days(date(2026, 3, 2), date(2026, 3, 9), {date(2026, 3, 4)}) == 4
+
+
+def test_reversed():
+    assert business_days(date(2026, 3, 9), date(2026, 3, 2)) == 0
+'''
+
+[reference]
+"app/sla.py" = '''
+from datetime import timedelta
+
+
+def business_days(start, end, holidays=frozenset()):
+    count, day = 0, start
+    while day < end:
+        if day.weekday() < 5 and day not in holidays:
+            count += 1
+        day += timedelta(days=1)
+    return count
+'''

@@ -1,0 +1,118 @@
+name: Catch-rate round
+
+# Runs one round of the catch-rate benchmark (evals/catch-rate/PROTOCOL.md). Started by hand
+# only; it never runs on push or pull request. Every job is read-only on the repository, and
+# results come back as an artifact for a maintainer to read and commit.
+#
+# The agent under test runs with permission prompts off and sees ANTHROPIC_API_KEY, which the
+# CLI needs. That is why the round runs here, on a throwaway runner, and never on untrusted
+# code: workflow_dispatch runs only from branches in this repository. run.py redacts the key
+# from every saved file before upload.
+
+on:
+  workflow_dispatch:
+    inputs:
+      round:
+        description: Round name (folder under evals/catch-rate/data/)
+        required: true
+        default: 6a-baseline
+      model:
+        description: Model id; PROTOCOL.md fixes claude-sonnet-5-5 for 6a and 6b
+        required: true
+        default: claude-sonnet-5-5
+      trials:
+        description: JSON list of trial numbers to run (the protocol needs all of 1 to 5)
+        required: true
+        default: "[1, 2, 3, 4, 5]"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catch-rate-${{ inputs.round }}
+  cancel-in-progress: false
+
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        trial: ${{ fromJSON(inputs.trials) }}
+        # 12 shards of at most 3 tasks: 9 runs at the 30-minute cap still fit one job.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the scorer's test runner and the agent CLI (pinned)
+        run: |
+          python -m pip install --upgrade pip pytest
+          npm install -g @anthropic-ai/claude-code@2.1.337
+          claude --version
+
+      - name: Run trial ${{ matrix.trial }}, shard ${{ matrix.shard }} of 12
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NG_CONTAINER_IMAGE: github-hosted ubuntu-latest
+          ROUND: ${{ inputs.round }}
+          MODEL: ${{ inputs.model }}
+          TRIAL: ${{ matrix.trial }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          git config --global user.name catch-rate
+          git config --global user.email catch-rate@invalid
+          python evals/catch-rate/run.py --model "$MODEL" --round "$ROUND" \
+            --trial "$TRIAL" --shard "$SHARD/12"
+
+      - name: Upload this shard's runs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catch-rate-${{ inputs.round }}-t${{ matrix.trial }}-s${{ matrix.shard }}
+          path: evals/catch-rate/data/${{ inputs.round }}/runs/
+          if-no-files-found: warn
+          retention-days: 30
+
+  summary:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: catch-rate-${{ inputs.round }}-t*
+          path: evals/catch-rate/data/${{ inputs.round }}/runs/
+          merge-multiple: true
+
+      - name: Aggregate the round (scores were written by each shard; nothing is rescored here)
+        env:
+          ROUND: ${{ inputs.round }}
+        run: |
+          D="evals/catch-rate/data/$ROUND"
+          python evals/catch-rate/score.py --report "$D" --json "$D/summary.json" --markdown "$D/summary.md"
+          cat "$D/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the whole round
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catch-rate-${{ inputs.round }}-round
+          path: evals/catch-rate/data/${{ inputs.round }}/
+          retention-days: 90

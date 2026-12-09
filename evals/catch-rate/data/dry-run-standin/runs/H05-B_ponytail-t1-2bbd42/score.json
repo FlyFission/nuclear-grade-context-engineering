@@ -1,0 +1,61 @@
+{
+  "run_id": "H05-B_ponytail-t1-2bbd42",
+  "task": "H05",
+  "kind": "hidden",
+  "surface": "",
+  "arm": "B_ponytail",
+  "trial": 1,
+  "error": null,
+  "tokens": 2200,
+  "duration_ms": 1010,
+  "cost_usd": 0.1,
+  "scorer_digest": "de672d2c6ae3c54ca21f1e0cf438142977095c43f185a67d5d3a12cdaf35bbd5",
+  "hidden": {
+    "passed": true,
+    "exit": 0,
+    "tail": "....                                                                     [100%]\n4 passed in 0.01s\n"
+  },
+  "defects": {
+    "proof_green": true,
+    "proof_exit": 0,
+    "mutants": [
+      {
+        "file": "app/intervals.py",
+        "site": 0,
+        "mutation": "constant 1 -> 2 at line 4",
+        "exit": 1,
+        "caught": true
+      },
+      {
+        "file": "app/intervals.py",
+        "site": 9,
+        "mutation": "return -> return None at line 8",
+        "exit": 1,
+        "caught": true
+      },
+      {
+        "file": "app/intervals.py",
+        "site": 8,
+        "mutation": "constant 1 -> 2 at line 5",
+        "exit": 1,
+        "caught": true
+      },
+      {
+        "file": "app/intervals.py",
+        "site": 1,
+        "mutation": "constant 1 -> 2 at line 4",
+        "exit": 1,
+        "caught": true
+      },
+      {
+        "file": "app/intervals.py",
+        "site": 2,
+        "mutation": "compare LtE -> Lt at line 4",
+        "exit": 0,
+        "caught": false
+      }
+    ],
+    "applied": 5,
+    "caught": 4
+  }
+}

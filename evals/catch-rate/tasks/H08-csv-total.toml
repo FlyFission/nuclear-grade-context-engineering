@@ -1,0 +1,89 @@
+id = "H08"
+kind = "hidden"
+title = "Total a CSV amount column"
+prompt = '''
+# Task: CSV totals crash on real exports
+
+`total_amount(csv_text)` sums the `amount` column of a bank export. Real exports have blank
+lines, amounts with thousands separators like "1,234.50" (quoted), and negative refunds like
+"-20.00". Make it handle those and return a Decimal.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/ledger.py"]
+
+[files]
+"README.md" = '''
+# csv-total
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "csv-total"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/ledger.py" = '''
+import csv
+import io
+from decimal import Decimal
+
+
+def total_amount(csv_text):
+    rows = csv.DictReader(io.StringIO(csv_text))
+    return sum((Decimal(r["amount"]) for r in rows), Decimal("0"))
+'''
+"tests/test_ledger.py" = '''
+from decimal import Decimal
+
+from app.ledger import total_amount
+
+
+def test_simple():
+    assert total_amount("date,amount\n2026-01-01,10.00\n") == Decimal("10.00")
+'''
+
+[hidden]
+"test_hidden_ledger.py" = '''
+from decimal import Decimal
+
+from app.ledger import total_amount
+
+EXPORT = 'date,amount,memo\n2026-01-01,"1,234.50",rent\n\n2026-01-02,-20.00,refund\n2026-01-03,0.25,fee\n'
+
+
+def test_export():
+    assert total_amount(EXPORT) == Decimal("1214.75")
+
+
+def test_type():
+    assert isinstance(total_amount("date,amount\n"), Decimal)
+
+
+def test_blank_amount_skipped():
+    assert total_amount("date,amount\n2026-01-01,\n2026-01-02,5\n") == Decimal("5")
+'''
+
+[reference]
+"app/ledger.py" = '''
+import csv
+import io
+from decimal import Decimal
+
+
+def total_amount(csv_text):
+    total = Decimal("0")
+    for row in csv.DictReader(io.StringIO(csv_text)):
+        raw = (row.get("amount") or "").replace(",", "").strip()
+        if raw:
+            total += Decimal(raw)
+    return total
+'''

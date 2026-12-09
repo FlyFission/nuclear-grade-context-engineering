@@ -6,6 +6,10 @@ These entries record public-facing changes. They do not claim the project is a m
 
 ## [Unreleased]
 
+### Added
+
+- The catch-rate benchmark is registered in `evals/catch-rate/` (phase 6a of the lean-core plan): a protocol frozen by digest, 20 trap tasks across permissions, dependencies, CI, and prompts, 15 hidden-check tasks, a code-only scorer, and a runner for three arms (nothing appended, Ponytail's prompt, this repo's `AGENTS.md` and skills). No counted run exists yet, so the report gives no rate.
+
 ### Fixed
 
 - The challenge's container round (`challenge-results/container/round.sh`) now runs every trial in its own fresh container, hides the results folder from the agent, reads the sign-in file as plain text instead of running it, and gives each run a fresh home folder. `run-all.py` now exits with an error when the harness itself fails. Found in review before any published round.

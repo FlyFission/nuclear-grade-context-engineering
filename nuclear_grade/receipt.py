@@ -19,7 +19,6 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
-import re
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,8 +32,7 @@ from nuclear_grade.ng_validate import (
     ValidationResult,
     _declared_mode,
     _detect_mode,
-    _markdown_tables,
-    _normalize_table_label,
+    count_declared_statuses,
 )
 
 RECEIPT_SCHEMA = "nuclear-grade.validation-receipt"
@@ -45,27 +43,6 @@ BOUNDARY = (
     "evidence is adequate, independent, or true, and this receipt is not a signature."
 )
 _GIT_TIMEOUT_SECONDS = 5
-# A negated status ("no gap", "not planned") declares nothing.
-_STATUS_TOKEN = re.compile(
-    r"(?<!\bno )(?<!\bnot )\b(not applicable|pass|fail|gap|deferred|planned)\b", re.IGNORECASE
-)
-_STATUS_DECLARATION = re.compile(
-    r"\bstatus\**[ \t]*:\**[ \t]*(?P<value>`?(not applicable|pass|fail|gap|deferred|planned)\b[^\n]*)",
-    re.IGNORECASE,
-)
-# Parenthetical notes explain a status ("not applicable (no release planned)"); they declare none.
-_PARENTHETICAL = re.compile(r"\([^()]*\)")
-# A declared value ends where its explanation starts: an em dash, " -- ", " - ", or a sentence stop.
-_DECLARATION_END = re.compile(r"\s+(—|--?)\s|—|\.(\s|$)")
-# An unfilled choice list is not a declaration: "pass / fail / gap" or "`pass`, `fail`, `gap`, ...".
-_STATUS_WORD = r"`?\b(?:pass|fail|gap|deferred|planned|not applicable)\b`?"
-_CHOICE_LIST = re.compile(
-    rf"\b(?:pass|fail|gap|deferred|planned|not applicable)\b`?\s*/\s*\w"
-    rf"|{_STATUS_WORD}\s*,\s*{_STATUS_WORD}\s*,\s*(?:or\s+)?{_STATUS_WORD}",
-    re.IGNORECASE,
-)
-
-
 def _sha256_bytes(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
@@ -116,53 +93,13 @@ def _git_state(packet: Path) -> dict[str, Any]:
     return {"commit": commit, "packet_dirty": None if porcelain is None else bool(porcelain)}
 
 
-def _is_result_column(header: str) -> bool:
-    # "Result", "Test result", "Outcome" often carry the status ("planned (CI)") instead of a
-    # Status column. They also carry prose, so only a cell that opens with a status counts.
-    return "status" not in header and (header in ("result", "outcome") or header.endswith((" result", " outcome")))
-
-
 def _status_counts(packet: Path, mode: str) -> dict[str, int]:
-    counts = dict.fromkeys(EVIDENCE_STATUSES, 0)
     if mode == UNSPECIFIED_MODE:
-        return counts
+        return dict.fromkeys(EVIDENCE_STATUSES, 0)
     evidence_file = packet / ("proof.md" if mode == QUICK_MODE else "verification.md")
     if not evidence_file.is_file():
-        return counts
-    text = evidence_file.read_text(encoding="utf-8")
-    # Statuses are also declared inline, as Quick bullets (`- Status: gap`) or mid-sentence
-    # (`... Status: deferred — ...`). An unfilled template (`pass / fail / gap`) is not counted.
-    # Table rows are counted by the table pass below; scan only prose lines here so a
-    # `Status: gap` inside a cell is not counted twice.
-    prose = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("|"))
-    for match in _STATUS_DECLARATION.finditer(prose):
-        # "Status: pass (local); gap (review pending)" declares two statuses, like a table cell.
-        value = _PARENTHETICAL.sub(" ", _DECLARATION_END.split(match.group("value"), maxsplit=1)[0])
-        if _CHOICE_LIST.search(value):
-            continue
-        for token in _STATUS_TOKEN.finditer(value):
-            counts[token.group(1).lower()] += 1
-    for headers, rows in _markdown_tables(text):
-        labels = [_normalize_table_label(header) for header in headers]
-        status_columns = [i for i, label in enumerate(labels) if "status" in label]
-        result_columns = [i for i, label in enumerate(labels) if _is_result_column(label)]
-        for row in rows:
-            for column in status_columns + result_columns:
-                if column >= len(row):
-                    continue
-                # A cell may declare several statuses: "pass (local); gap (review pending)".
-                # A template choice list ("pass / fail / gap") is not a declaration.
-                if _CHOICE_LIST.search(row[column]):
-                    continue
-                # The explanation after a dash or sentence stop declares nothing ("pass — prior gap
-                # is closed"); a composite joined by ";" stays whole.
-                raw = _DECLARATION_END.split(row[column].strip(), maxsplit=1)[0]
-                if column in result_columns and not _STATUS_TOKEN.match(_normalize_table_label(raw)):
-                    continue
-                cell = _normalize_table_label(_PARENTHETICAL.sub(" ", raw))
-                for match in _STATUS_TOKEN.finditer(cell):
-                    counts[match.group(1).lower()] += 1
-    return counts
+        return dict.fromkeys(EVIDENCE_STATUSES, 0)
+    return count_declared_statuses(evidence_file.read_text(encoding="utf-8"))
 
 
 def _effective_mode(packet: Path) -> str:

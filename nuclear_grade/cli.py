@@ -328,7 +328,8 @@ jobs:
             # (a `NUCLEAR-GRADE-CLOSED: <rationale>` line). They are kept for audit
             # history; the validator still rejects their unfilled fields, so closing
             # a record -- not deleting it -- must not block this gate forever.
-            if grep -rqE '^[[:space:]]*NUCLEAR-GRADE-CLOSED:[[:space:]]*[^[:space:]]' "$packet"; then
+            # Same rule as `ng status` and `ng badge`: only the record's top-level .md files.
+            if grep -qsE '^[[:space:]]*NUCLEAR-GRADE-CLOSED:[[:space:]]*[^[:space:]]' "$packet"*.md /dev/null; then
               echo "Skipping closed record: $packet"
               continue
             fi
@@ -445,7 +446,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--default",
         choices=("quick", "standard"),
         default=None,
-        help="Mode to record when it cannot be inferred (default: auto).",
+        help="Mode to record only when the packet's files do not show it (default: quick).",
     )
     migrate_parser.set_defaults(handler=handle_migrate)
 
@@ -1085,23 +1086,43 @@ def handle_migrate(args: argparse.Namespace) -> int:
         return 2
 
     text = risk.read_text(encoding="utf-8")
-    if "## Selected mode" in text:
+    if re.search(r"^##\s*Selected\s*mode\b", text, re.IGNORECASE | re.MULTILINE):
         print(f"already declares mode: {risk}")
         return 0
 
-    inferred = args.default or infer_mode_from_files(packet)
-    block = MODE_DEFAULT_BLOCK[inferred]
+    inferred = infer_mode_from_files(packet, strict=True)
+    if inferred is not None:
+        mode, how = inferred, "inferred"
+        if args.default and args.default != inferred:
+            print(
+                f"note: kept the inferred Mode: {inferred.capitalize()}; --default applies only "
+                "when the packet's files do not show the mode"
+            )
+    elif args.default:
+        mode, how = args.default, "default"
+    else:
+        mode, how = "quick", "default"
+    block = MODE_DEFAULT_BLOCK[mode]
 
     new_text = _insert_mode_block(text, block)
     risk.write_text(new_text, encoding="utf-8")
-    print(f"migrated: {risk} (inferred Mode: {inferred.capitalize()})")
-    print("Edit risk.md to override if the inferred mode is wrong.")
+    print(f"migrated: {risk} ({how} Mode: {mode.capitalize()})")
+    print("Edit risk.md to override if the recorded mode is wrong.")
     return 0
 
 
-def infer_mode_from_files(packet: Path) -> str:
+def infer_mode_from_files(packet: Path, *, strict: bool = False) -> str | None:
+    """Mode the packet's files show: any Standard-only file means Standard, proof.md means Quick.
+
+    With `strict`, return None when neither shows; otherwise fall back to Quick.
+    """
+
     standard_signals = ("basis.md", "plan.md", "trace.md", "verification.md", "ship.md")
-    return "standard" if any((packet / name).exists() for name in standard_signals) else "quick"
+    if any((packet / name).exists() for name in standard_signals):
+        return "standard"
+    if strict and not (packet / "proof.md").exists():
+        return None
+    return "quick"
 
 
 def _insert_mode_block(text: str, block: str) -> str:

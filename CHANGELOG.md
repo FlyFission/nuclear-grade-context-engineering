@@ -12,6 +12,13 @@ These entries record public-facing changes. They do not claim the project is a m
 
 ### Fixed
 
+- Six evidence-gate defects found by a software-QA pass on 0.7.0 (record `qa-medium-defect-fixes`):
+  - `validate` now reads evidence statuses the way `badge` and the receipt do. A status word in free prose no longer counts, and a `ship.md` whose rollback, monitoring, or release-decision section is only a heading or unfilled prompts fails.
+  - `badge` no longer shows green while a record's `ship.md`, `trace.md`, or `plan.md` declares an open item. A record's count is the most that any one of its files declares, so restated items are not counted twice.
+  - CI, the release workflow, and the `scaffold-ci` workflow now skip a closed record only when a top-level `.md` file carries the closure line, the same rule `status` and `badge` use. Before, a closure line in `notes.txt` or a subfolder let an invalid record skip CI validation.
+  - The overclaim check catches "compliant with NQA-1" and Unicode-dash forms. A negation now excuses a claim only within the claim's own sentence, and only as a whole word, so "No compliance claim is made." no longer hides a claim in the next paragraph and "casino" is not "no".
+  - Evidence custody rejects `TBD`, `-`, `n/a`, and similar placeholders as the raw-artifact reference.
+  - `migrate --default` now applies only when the packet's files do not show the mode, as its help said. Before, it could record a Standard packet as Quick. `migrate` also recognises `## Selected Mode` in any letter case instead of adding a second block.
 - The challenge's container round (`challenge-results/container/round.sh`) now runs every trial in its own fresh container, hides the results folder from the agent, reads the sign-in file as plain text instead of running it, and gives each run a fresh home folder. `run-all.py` now exits with an error when the harness itself fails. Found in review before any published round.
 - The Quick start in the README and WORKFLOWS.md ran `validate` straight after `new`, which fails because a fresh record is blank. The steps now say to fill in the files and delete the placeholder line first, and that a blank record failing is on purpose. `new` also prints these next steps after it creates a record, and for CM or golden-path records it says to add the Quick or Standard record that `validate` needs.
 

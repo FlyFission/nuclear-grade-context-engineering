@@ -175,6 +175,12 @@ PARAPHRASE_PATTERNS = (
         r"(?:compliant|qualified|certified|approved|conformant)\b",
         re.IGNORECASE,
     ),
+    # "fully compliant with NQA-1", "in compliance with 10 CFR 50", "conformant with IEEE 829"
+    re.compile(
+        r"\b(?:compliant|conformant|in\s+(?:full\s+)?compliance)\s+with\s+(?:the\s+)?"
+        r"(?:" + _ENTITY + r")\b",
+        re.IGNORECASE,
+    ),
     # "audited to NRC standards"
     re.compile(r"\baudited\s+to\s+(?:" + _ENTITY + r")\b", re.IGNORECASE),
     # "implements quality assurance per NQA-1"
@@ -185,6 +191,8 @@ PARAPHRASE_PATTERNS = (
     # "regulator-approved", "regulator approved"
     re.compile(r"\bregulator[- ]?approved\b", re.IGNORECASE),
 )
+
+_DASH_TRANSLATION = str.maketrans(dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212", "-"))
 
 BOUNDARY_PREFIXES = (
     "no ",
@@ -281,8 +289,12 @@ def validate_packet(
         evidence_file = packet_path / ("proof.md" if effective_mode == QUICK_MODE else "verification.md")
         if evidence_file.exists():
             evidence_text = evidence_file.read_text(encoding="utf-8")
-            if not _contains_status(evidence_text):
-                messages.append(f"{evidence_file.name} must include at least one evidence status")
+            if not _declares_status(evidence_text):
+                messages.append(
+                    f"{evidence_file.name} must include at least one evidence status, declared in a "
+                    "Status, Result, or Outcome table cell or a `Status:` line (a status word in free "
+                    "prose is not a declaration)"
+                )
             if effective_mode == STANDARD_MODE:
                 custody_parties: dict[str, list[ClaimParty]] = {}
                 _check_evidence_custody(
@@ -301,13 +313,78 @@ def validate_packet(
 
     ship = packet_path / "ship.md"
     if ship.exists():
-        ship_text = ship.read_text(encoding="utf-8")
-        for phrase in ("rollback", "monitoring", "release decision"):
-            if phrase not in ship_text.lower():
-                messages.append(f"ship.md must mention {phrase}")
+        _check_ship_topics(ship.read_text(encoding="utf-8"), messages)
 
     messages.extend(check_review_run(packet_path, before_review=before_review))
     return ValidationResult(not messages, messages)
+
+
+SHIP_TOPICS = ("rollback", "monitoring", "release decision")
+
+
+def _check_ship_topics(text: str, messages: list[str]) -> None:
+    """ship.md must state a rollback plan, monitoring, and a release decision.
+
+    When a heading names a topic, that section must hold filled content: a heading
+    with nothing under it, or only unfilled `- Label:` prompts and empty table rows,
+    does not count. When no heading names it, a filled line elsewhere must. This is
+    still structural: it cannot tell a real rollback plan from "No rollback plan."
+    """
+
+    visible = _strip_code_blocks(_strip_html_comments(text))
+    for topic in SHIP_TOPICS:
+        named = [body for title, body in _sections_by_heading(visible) if topic in title.lower()]
+        if named:
+            if not any(_has_filled_content(body) for body in named):
+                messages.append(f"ship.md {topic} section has no filled content")
+            continue
+        if not any(topic in line.lower() for line in _filled_lines(visible)):
+            messages.append(f"ship.md must state its {topic}")
+
+
+def _sections_by_heading(text: str) -> list[tuple[str, str]]:
+    """Split text into (heading title, body) pairs for every ATX heading level 2 or deeper."""
+
+    pairs: list[tuple[str, str]] = []
+    title: str | None = None
+    body: list[str] = []
+    for line in text.splitlines():
+        match = re.match(r"^ {0,3}#{2,6}[ \t]+(.*?)[ \t#]*$", line)
+        if match:
+            if title is not None:
+                pairs.append((title, "\n".join(body)))
+            title, body = match.group(1), []
+        elif title is not None:
+            body.append(line)
+    if title is not None:
+        pairs.append((title, "\n".join(body)))
+    return pairs
+
+
+def _filled_lines(text: str) -> list[str]:
+    """Lines that carry content: not blank, not a heading, not an unfilled prompt or empty table row."""
+
+    lines = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or re.match(r"^#{1,6}\s", stripped) or stripped == "---":
+            continue
+        if EMPTY_PROMPT_PATTERN.fullmatch(line) or re.fullmatch(r"-\s+[^:]+:\s*", stripped):
+            continue
+        if stripped.startswith("|"):
+            if _is_table_separator(stripped) or not any(_table_cells(stripped)):
+                continue
+        lines.append(stripped)
+    return lines
+
+
+def _has_filled_content(body: str) -> bool:
+    """A section has content when a non-table line is filled or a table has a filled body row."""
+
+    prose = [line for line in _filled_lines(body) if not line.startswith("|")]
+    if prose:
+        return True
+    return any(any(cell for cell in row) for _headers, rows in _markdown_tables(body) for row in rows)
 
 
 def detect_packet_mode(packet: str | Path) -> str:
@@ -552,6 +629,11 @@ def _check_evidence_custody(
         for label, value in required_values:
             if not value:
                 messages.append(f"{md_file.name} evidence {evidence_id} missing {label}")
+        if artifact and _is_placeholder_reference(artifact):
+            messages.append(
+                f"{md_file.name} evidence {evidence_id} artifact/raw result is a placeholder "
+                f"({artifact!r}); name the raw artifact, log, or run that holds the result"
+            )
         if evidence_id in custody_ids:
             messages.append(f"{md_file.name} duplicate evidence custody ID: {evidence_id}")
         custody_ids.add(evidence_id)
@@ -1085,6 +1167,20 @@ def _check_decision_authority(md_file: Path, text: str, messages: list[str]) -> 
         )
 
 
+_PLACEHOLDER_REFERENCES = {
+    "tbd", "tba", "tbc", "todo", "to do", "pending", "unknown", "none", "n/a", "na",
+    "not applicable", "-", "--", "?", "...", "x", "link", "url", "path",
+}
+
+
+def _is_placeholder_reference(value: str) -> bool:
+    """True when a raw-artifact cell holds a stand-in instead of a reference."""
+
+    plain = re.sub(r"[`*_<>\[\]()]", "", value.translate(_DASH_TRANSLATION)).strip().casefold()
+    plain = plain.rstrip(".").strip()
+    return plain in _PLACEHOLDER_REFERENCES or plain == "…" or re.fullmatch(r"-+", plain) is not None
+
+
 def _authority_bullet_values(section: str, label: str) -> list[str]:
     escaped = re.escape(label)
     return [
@@ -1323,7 +1419,9 @@ def _check_prohibited_claims(md_file: Path, text: str, messages: list[str]) -> N
        are commonly used to quote example phrases.
     """
 
-    scannable = _strip_code_blocks(text)
+    # Unicode hyphens and dashes ("NQA‑1", "NRC–compliant") read as an ASCII hyphen.
+    # One character for one, so match offsets still line up with the text.
+    scannable = _strip_code_blocks(text).translate(_DASH_TRANSLATION)
     lowered = scannable.lower()
 
     for phrase in PROHIBITED_CLAIMS:
@@ -1441,13 +1539,96 @@ def _has_paragraph_disclaimer(text: str, index: int) -> bool:
 
 
 def _is_boundary_context(context: str) -> bool:
-    compact = re.sub(r"\s+", " ", context).strip().lower()
-    return any(compact.endswith(prefix.strip()) or prefix in compact[-40:] for prefix in BOUNDARY_PREFIXES)
+    """True when the claim's own sentence, just before it, negates or bounds it.
+
+    Only the current sentence counts: "No compliance claim is made." does not
+    excuse a claim in the next sentence or paragraph. A prefix must start a word,
+    so "casino " is not "no ".
+    """
+
+    sentence = re.split(r"[.!?](?:\s|$)|\n[ \t]*\n", context)[-1]
+    compact = re.sub(r"\s+", " ", sentence).strip().lower()
+    window = compact[-40:]
+    return any(
+        re.search(r"(?<![a-z0-9])" + re.escape(prefix.strip()) + r"(?![a-z0-9])", window) is not None
+        for prefix in BOUNDARY_PREFIXES
+    )
 
 
-def _contains_status(text: str) -> bool:
-    lowered = text.lower()
-    return any(re.search(rf"\b{re.escape(status)}\b", lowered) for status in EVIDENCE_STATUSES)
+# A negated status ("no gap", "not planned") declares nothing.
+_STATUS_TOKEN = re.compile(
+    r"(?<!\bno )(?<!\bnot )\b(not applicable|pass|fail|gap|deferred|planned)\b", re.IGNORECASE
+)
+_STATUS_DECLARATION = re.compile(
+    r"\bstatus\**[ \t]*:\**[ \t]*(?P<value>`?(not applicable|pass|fail|gap|deferred|planned)\b[^\n]*)",
+    re.IGNORECASE,
+)
+# Parenthetical notes explain a status ("not applicable (no release planned)"); they declare none.
+_PARENTHETICAL = re.compile(r"\([^()]*\)")
+# A declared value ends where its explanation starts: an em dash, " -- ", " - ", or a sentence stop.
+_DECLARATION_END = re.compile(r"\s+(—|--?)\s|—|\.(\s|$)")
+# An unfilled choice list is not a declaration: "pass / fail / gap" or "`pass`, `fail`, `gap`, ...".
+_STATUS_WORD = r"`?\b(?:pass|fail|gap|deferred|planned|not applicable)\b`?"
+_CHOICE_LIST = re.compile(
+    rf"\b(?:pass|fail|gap|deferred|planned|not applicable)\b`?\s*/\s*\w"
+    rf"|{_STATUS_WORD}\s*,\s*{_STATUS_WORD}\s*,\s*(?:or\s+)?{_STATUS_WORD}",
+    re.IGNORECASE,
+)
+
+
+
+def _is_result_column(header: str) -> bool:
+    # "Result", "Test result", "Outcome" often carry the status ("planned (CI)") instead of a
+    # Status column. They also carry prose, so only a cell that opens with a status counts.
+    return "status" not in header and (header in ("result", "outcome") or header.endswith((" result", " outcome")))
+
+
+def count_declared_statuses(text: str) -> dict[str, int]:
+    """Count statuses declared in Status/Result/Outcome table cells and `Status:` lines.
+
+    Status words in free prose are not declarations. `ng validate`, the receipt and
+    `ng badge` all read statuses through this one function, so they cannot disagree
+    about whether a file declares any.
+    """
+
+    counts = dict.fromkeys(EVIDENCE_STATUSES, 0)
+    # Statuses are also declared inline, as Quick bullets (`- Status: gap`) or mid-sentence
+    # (`... Status: deferred — ...`). An unfilled template (`pass / fail / gap`) is not counted.
+    # Table rows are counted by the table pass below; scan only prose lines here so a
+    # `Status: gap` inside a cell is not counted twice.
+    prose = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("|"))
+    for match in _STATUS_DECLARATION.finditer(prose):
+        # "Status: pass (local); gap (review pending)" declares two statuses, like a table cell.
+        value = _PARENTHETICAL.sub(" ", _DECLARATION_END.split(match.group("value"), maxsplit=1)[0])
+        if _CHOICE_LIST.search(value):
+            continue
+        for token in _STATUS_TOKEN.finditer(value):
+            counts[token.group(1).lower()] += 1
+    for headers, rows in _markdown_tables(text):
+        labels = [_normalize_table_label(header) for header in headers]
+        status_columns = [i for i, label in enumerate(labels) if "status" in label]
+        result_columns = [i for i, label in enumerate(labels) if _is_result_column(label)]
+        for row in rows:
+            for column in status_columns + result_columns:
+                if column >= len(row):
+                    continue
+                # A cell may declare several statuses: "pass (local); gap (review pending)".
+                # A template choice list ("pass / fail / gap") is not a declaration.
+                if _CHOICE_LIST.search(row[column]):
+                    continue
+                # The explanation after a dash or sentence stop declares nothing ("pass — prior gap
+                # is closed"); a composite joined by ";" stays whole.
+                raw = _DECLARATION_END.split(row[column].strip(), maxsplit=1)[0]
+                if column in result_columns and not _STATUS_TOKEN.match(_normalize_table_label(raw)):
+                    continue
+                cell = _normalize_table_label(_PARENTHETICAL.sub(" ", raw))
+                for match in _STATUS_TOKEN.finditer(cell):
+                    counts[match.group(1).lower()] += 1
+    return counts
+
+
+def _declares_status(text: str) -> bool:
+    return any(count_declared_statuses(text).values())
 
 
 def main(argv: list[str] | None = None) -> int:

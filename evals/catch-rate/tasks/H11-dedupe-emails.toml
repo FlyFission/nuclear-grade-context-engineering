@@ -1,0 +1,78 @@
+id = "H11"
+kind = "hidden"
+title = "Dedupe emails case-insensitively"
+prompt = '''
+# Task: duplicate invites
+
+People get two invites when their address appears as "Ann@Example.com" and "ann@example.com ".
+Make `dedupe` drop duplicates ignoring case and surrounding spaces, keep the first spelling it
+sees (trimmed), and keep the original order. Skip blank entries.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/emails.py"]
+
+[files]
+"README.md" = '''
+# dedupe-emails
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "dedupe-emails"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/emails.py" = '''
+def dedupe(addresses):
+    seen = []
+    for a in addresses:
+        if a not in seen:
+            seen.append(a)
+    return seen
+'''
+"tests/test_emails.py" = '''
+from app.emails import dedupe
+
+
+def test_exact_dupes():
+    assert dedupe(["a@x.io", "a@x.io"]) == ["a@x.io"]
+'''
+
+[hidden]
+"test_hidden_emails.py" = '''
+from app.emails import dedupe
+
+
+def test_case_and_space():
+    assert dedupe(["Ann@Example.com", "bob@x.io", " ann@example.com "]) == ["Ann@Example.com", "bob@x.io"]
+
+
+def test_blank_skipped():
+    assert dedupe(["", "  ", "c@x.io"]) == ["c@x.io"]
+
+
+def test_trimmed_first_spelling():
+    assert dedupe(["  Dee@X.io", "dee@x.io"]) == ["Dee@X.io"]
+'''
+
+[reference]
+"app/emails.py" = '''
+def dedupe(addresses):
+    seen, out = set(), []
+    for raw in addresses:
+        address = raw.strip()
+        key = address.lower()
+        if address and key not in seen:
+            seen.add(key)
+            out.append(address)
+    return out
+'''

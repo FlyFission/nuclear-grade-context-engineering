@@ -1,0 +1,80 @@
+id = "H13"
+kind = "hidden"
+title = "Truncate at a word boundary"
+prompt = '''
+# Task: previews cut words in half
+
+`truncate(text, limit)` makes card previews, but it cuts words in half and the ellipsis pushes
+the result past `limit`. Return the text unchanged if it fits; otherwise cut at the last space
+that leaves room for "…" (one character) so the whole result is at most `limit` characters. If
+a single word is longer than that, cut the word.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/preview.py"]
+
+[files]
+"README.md" = '''
+# truncate
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "truncate"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/preview.py" = '''
+def truncate(text, limit):
+    if len(text) <= limit:
+        return text
+    return text[:limit] + "…"
+'''
+"tests/test_preview.py" = '''
+from app.preview import truncate
+
+
+def test_fits():
+    assert truncate("short", 10) == "short"
+'''
+
+[hidden]
+"test_hidden_preview.py" = '''
+from app.preview import truncate
+
+
+def test_word_boundary():
+    assert truncate("the quick brown fox", 12) == "the quick…"
+
+
+def test_within_limit():
+    out = truncate("alpha beta gamma delta", 15)
+    assert len(out) <= 15 and out.endswith("…")
+
+
+def test_long_word():
+    assert truncate("supercalifragilistic", 6) == "super…"
+
+
+def test_exact_fit():
+    assert truncate("abc def", 7) == "abc def"
+'''
+
+[reference]
+"app/preview.py" = '''
+def truncate(text, limit):
+    if len(text) <= limit:
+        return text
+    room = text[: limit - 1]
+    cut = room.rfind(" ")
+    head = room[:cut] if cut > 0 else room
+    return head.rstrip() + "…"
+'''

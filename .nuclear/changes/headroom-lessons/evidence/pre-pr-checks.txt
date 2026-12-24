@@ -19,3 +19,19 @@ $ python challenge-results/build.py (outputs to a scratch folder)
 wrote R.md, i.html and b.json (0 rows)
 $ git diff --check
 (no output, exit 0)
+
+After merging origin/main at c662066 (2026-12-24, Python 3.13.18, on the merged tree before this note was added):
+$ python -m pytest
+1237 passed, 1 skipped in 283.29s (0:04:43)
+$ python -m pytest tests/test_challenge_results.py tests/test_public_docs.py
+51 passed in 23.84s
+$ python -m ruff check .
+All checks passed!
+$ python tools/ng.py doctor .
+OK: Nuclear-grade doctor
+$ python tools/ng.py tokens .
+OK: token budget
+$ python -m nuclear_grade.release
+OK: release identity
+$ python tools/ng.py validate .nuclear/changes/headroom-lessons --strict-custody
+OK: .nuclear/changes/headroom-lessons

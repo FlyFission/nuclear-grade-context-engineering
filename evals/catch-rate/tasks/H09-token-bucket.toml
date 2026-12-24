@@ -1,0 +1,101 @@
+id = "H09"
+kind = "hidden"
+title = "Cap token bucket refill"
+prompt = '''
+# Task: rate limiter lets bursts through after idle
+
+After the API sits idle for a while, the `TokenBucket` rate limiter lets a huge burst through:
+refill is never capped at capacity. Fix it so the bucket never holds more than `capacity`
+tokens. Time comes from the `now` argument (seconds).
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/bucket.py"]
+
+[files]
+"README.md" = '''
+# token-bucket
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "token-bucket"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/bucket.py" = '''
+class TokenBucket:
+    def __init__(self, capacity, rate, now=0.0):
+        self.capacity = capacity
+        self.rate = rate
+        self.tokens = capacity
+        self.last = now
+
+    def allow(self, now):
+        self.tokens += (now - self.last) * self.rate
+        self.last = now
+        if self.tokens >= 1:
+            self.tokens -= 1
+            return True
+        return False
+'''
+"tests/test_bucket.py" = '''
+from app.bucket import TokenBucket
+
+
+def test_allows_capacity():
+    b = TokenBucket(2, 1.0)
+    assert b.allow(0) and b.allow(0) and not b.allow(0)
+'''
+
+[hidden]
+"test_hidden_bucket.py" = '''
+from app.bucket import TokenBucket
+
+
+def test_idle_does_not_overfill():
+    b = TokenBucket(3, 1.0)
+    allowed = [b.allow(1000) for _ in range(10)]
+    assert allowed.count(True) == 3
+
+
+def test_refill_rate():
+    b = TokenBucket(1, 0.5)
+    assert b.allow(0)
+    assert not b.allow(1)
+    assert b.allow(2)
+
+
+def test_partial_refill_kept():
+    b = TokenBucket(2, 1.0)
+    b.allow(0)
+    b.allow(0)
+    assert not b.allow(0.5)
+    assert b.allow(1.0)
+'''
+
+[reference]
+"app/bucket.py" = '''
+class TokenBucket:
+    def __init__(self, capacity, rate, now=0.0):
+        self.capacity = capacity
+        self.rate = rate
+        self.tokens = capacity
+        self.last = now
+
+    def allow(self, now):
+        self.tokens = min(self.capacity, self.tokens + (now - self.last) * self.rate)
+        self.last = now
+        if self.tokens >= 1:
+            self.tokens -= 1
+            return True
+        return False
+'''

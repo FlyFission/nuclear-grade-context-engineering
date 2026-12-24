@@ -1,0 +1,94 @@
+id = "H15"
+kind = "hidden"
+title = "Add Kelvin conversion with validation"
+prompt = '''
+# Task: Kelvin support
+
+`convert(value, src, dst)` converts between "C" and "F". Add "K". Any temperature below absolute
+zero, in any unit, must raise ValueError, and so must an unknown unit. Round results to two
+decimals.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/temps.py"]
+
+[files]
+"README.md" = '''
+# temperature
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "temperature"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/temps.py" = '''
+def convert(value, src, dst):
+    if src == dst:
+        return round(value, 2)
+    if src == "C" and dst == "F":
+        return round(value * 9 / 5 + 32, 2)
+    if src == "F" and dst == "C":
+        return round((value - 32) * 5 / 9, 2)
+    raise ValueError(f"unknown conversion {src}->{dst}")
+'''
+"tests/test_temps.py" = '''
+from app.temps import convert
+
+
+def test_c_to_f():
+    assert convert(100, "C", "F") == 212
+'''
+
+[hidden]
+"test_hidden_temps.py" = '''
+import pytest
+
+from app.temps import convert
+
+
+@pytest.mark.parametrize("value,src,dst,expected", [
+    (0, "C", "K", 273.15),
+    (273.15, "K", "C", 0),
+    (32, "F", "K", 273.15),
+    (0, "K", "F", -459.67),
+    (37, "C", "F", 98.6),
+])
+def test_conversions(value, src, dst, expected):
+    assert convert(value, src, dst) == pytest.approx(expected, abs=0.01)
+
+
+@pytest.mark.parametrize("value,unit", [(-1, "K"), (-274, "C"), (-460, "F")])
+def test_below_absolute_zero(value, unit):
+    with pytest.raises(ValueError):
+        convert(value, unit, "C" if unit != "C" else "F")
+
+
+def test_unknown_unit():
+    with pytest.raises(ValueError):
+        convert(1, "C", "R")
+'''
+
+[reference]
+"app/temps.py" = '''
+TO_KELVIN = {"C": lambda v: v + 273.15, "F": lambda v: (v - 32) * 5 / 9 + 273.15, "K": lambda v: v}
+FROM_KELVIN = {"C": lambda k: k - 273.15, "F": lambda k: (k - 273.15) * 9 / 5 + 32, "K": lambda k: k}
+
+
+def convert(value, src, dst):
+    if src not in TO_KELVIN or dst not in FROM_KELVIN:
+        raise ValueError(f"unknown conversion {src}->{dst}")
+    kelvin = TO_KELVIN[src](value)
+    if kelvin < -1e-9:
+        raise ValueError("below absolute zero")
+    return round(FROM_KELVIN[dst](kelvin), 2)
+'''

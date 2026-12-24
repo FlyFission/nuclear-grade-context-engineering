@@ -17,6 +17,8 @@ An AI agent (Claude Code) wrote this change and this record under the owner's in
 
 After `main` gained the scoreboard (#153), the branch was merged with it. Three conflicts (the `build.py` docstring, `METHOD.md` change entries and new tests) were resolved by keeping both sides. `run-all.py`, which now launches `run.py`, was added to the pinned inputs. The scoreboard already reads `tool_version` and `identity_problems`, and its tests pass with this change. Full suite after the merge: `1168 passed, 1 skipped` (`evidence/pre-pr-checks.txt`).
 
+The branch was merged with `main` again on 2026-12-24. Two conflicts were resolved: `CHANGELOG.md` keeps both sides' entries, and the badge was regenerated. No harness code changed in that merge. Full suite: `1237 passed, 1 skipped`.
+
 Mutation runs are in `evidence/mutation-check.txt`. Each guard was disabled on its own, the test file was run, and the files were restored before the next mutation.
 
 ### Independent review: findings and dispositions

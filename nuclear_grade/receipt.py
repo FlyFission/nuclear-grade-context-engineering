@@ -321,6 +321,8 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
     html_block = False
     inline_comment = False
     raw_html = False  # inside a raw HTML paragraph, where backticks are not code spans
+    list_context = False  # after a quote or list line, an indented line may belong to that item
+    after_blank = False
     for index, line in enumerate(lines):
         body = line.rstrip("\r\n")
         newline = line[len(body) :]
@@ -347,6 +349,15 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
             prefix, body, inline_comment = _blank(body[: end + 3]), body[end + 3 :], False
         else:
             lead = len(_CONTAINER.match(body).group(0))
+            marker = bool(body[:lead].strip())  # a quote or list marker, not just indentation
+            if not body.strip():
+                after_blank = True
+            else:
+                if marker:
+                    list_context = True
+                elif _indent(body) == 0 and after_blank:
+                    list_context = False
+                after_blank = False
             if _indent(body) >= 4 and _STATUS_TEXT.search(body):
                 notes.append("indented text that mentions a status (it may be a code block)")
             if _HTML_TAG_LINE.match(body) and _html_block_hides_markdown(lines, index):
@@ -359,9 +370,10 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
                 notes.append("a raw HTML block (pre, script, style or textarea) whose content is not shown")
             opening = _FENCE_OPEN.match(body, lead)
             if opening and not (opening.group(1)[0] == "`" and "`" in opening.group(2)):
-                if lead > 0:
+                in_container = marker or (lead > 0 and list_context)
+                if in_container:
                     notes.append("a fenced block inside a quote or list item")
-                fence = (opening.group(1)[0], len(opening.group(1)), lead > 0)
+                fence = (opening.group(1)[0], len(opening.group(1)), in_container)
                 out.append(_blank(body) + newline)
                 continue
             if body.startswith("<!--", lead):

@@ -1507,3 +1507,34 @@ def test_an_ordinary_html_container_is_not_flagged(tmp_path):
     append(packet, "proof.md", '\n<div class="note">\nStatus: gap\n</div>\n')
     eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
     assert not any("may not show" in reason for reason in eligibility["reasons"])
+
+
+# --- Indentation is not a container ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("indent", [" ", "  ", "   "])
+@pytest.mark.parametrize("fence", ["```", "~~~"])
+def test_a_top_level_fence_indented_up_to_three_spaces_is_not_a_container_fence(tmp_path, indent, fence):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{indent}{fence}\nStatus: fail\n{indent}{fence}\n")
+    acceptance = receipt_for(packet)["acceptance"]
+    assert acceptance["release_eligibility"]["state"] == "open_to_decision"
+    assert acceptance["evidence_status"]["open_items"] == 0
+
+
+@pytest.mark.parametrize("opening", ["- ```", "> ```", "1. ```"])
+def test_a_fence_inside_a_quote_or_list_item_is_still_flagged(tmp_path, opening):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{opening}\nStatus: pass\n```\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("inside a quote or list item" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("indent", [" ", "  ", "   "])
+def test_an_indented_fence_after_a_list_item_may_belong_to_it_and_is_flagged(tmp_path, indent):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n- Status: gap\n{indent}```\nStatus: pass\n{indent}```\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] in ("blocked", "undetermined")
+    assert eligibility["state"] != "open_to_decision"

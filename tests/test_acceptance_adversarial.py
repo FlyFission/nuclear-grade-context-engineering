@@ -1010,6 +1010,8 @@ _FUZZ_LINES = [
     "\\<!-- Status: gap -->", "`<!-- Status: gap`", "``Status: pass``", "- [ ] Status: gap", "- [x] Status: pass",
     "[ref]: http://x \"Status: pass\"", "Status: gap <!-- c --> more", "Status: <!-- c --> gap", "Stat<!-- c -->us: gap",
     "STATUS: gap", "Status:  gap", "<details>", "</details>", "<style>", "</style>", "<textarea>", "</textarea>",
+    "<?pi", "?>", "<?pi Status: gap ?>", "<!DOCTYPE x", "<![CDATA[", "]]>", "<!X Status: pass>",
+    "\\`Status: gap\\`", "- \\`Status: fail\\`", "\\\\`Status: gap`", "a \\` b",
 ]
 
 
@@ -1401,3 +1403,39 @@ def test_markup_in_a_cell_that_does_not_render_as_a_status_is_not_flagged(tmp_pa
     append(packet, "verification.md", f"\n| C-002 | {cell} | test |\n")
     eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
     assert not any("only once markup is rendered" in reason for reason in eligibility["reasons"])
+
+
+# --- Blocks a page does not show, and backticks that are not code delimiters --------------------------
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        "<?example\n| C-002 | pass | example only |\n?>",
+        "<!DOCTYPE x\n| C-002 | pass | example only |\n>",
+        "<![CDATA[\n| C-002 | pass | example only |\n]]>",
+    ],
+)
+def test_a_processing_instruction_declaration_or_cdata_block_cannot_satisfy_a_declared_claim(tmp_path, block):
+    packet = minimal_standard_packet(tmp_path)
+    declare(packet, "| C-002 | Critical | Test |")
+    append(packet, "verification.md", f"\n{block}\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] in ("blocked", "undetermined")
+    assert eligibility["state"] != "open_to_decision"
+    assert any("processing instruction" in reason for reason in eligibility["reasons"]) or eligibility["state"] == "blocked"
+
+
+@pytest.mark.parametrize("line", ["- \\`Status: gap\\`", "see \\`Status: gap\\` here", "- \\`Status: fail\\`"])
+def test_an_escaped_backtick_is_text_so_the_status_it_wraps_is_read(tmp_path, line):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{line}\n")
+    acceptance = receipt_for(packet)["acceptance"]
+    assert acceptance["evidence_status"]["open_items"] >= 1
+    assert acceptance["release_eligibility"]["state"] == "blocked"
+
+
+def test_a_real_code_span_is_still_an_example_after_the_escape_rule(tmp_path):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", "\nExample syntax: `Status: gap`.\n")
+    assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "open_to_decision"

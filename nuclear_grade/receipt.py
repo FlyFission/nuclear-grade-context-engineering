@@ -167,7 +167,12 @@ def visible_status_counts(text: str) -> dict[str, int]:
     return count_declared_statuses(_evidence_view(text))
 
 
-_INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+# A backtick run opens a code span unless it is preceded by a backtick or a backslash ("\`" is a literal backtick).
+_INLINE_CODE = re.compile(r"(?<![\\`])(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+# An odd number of backslashes escapes the backtick after them; an even number (two or more) does not, which this reader mishandles.
+_ESCAPED_TICK = re.compile(r"(?<!\\)(?:\\\\)*\\`")
+_UNESCAPED_AFTER_BACKSLASHES = re.compile(r"(?<!\\)(?:\\\\)+`")
+_RAW_MARKUP = re.compile(r"<\?|<!\[CDATA\[|<![A-Za-z]")
 # What may precede a block start on a line: block quote markers and list item markers.
 _CONTAINER = re.compile(r"^(?:[ \t]{0,3}>[ \t]?|[ \t]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+)*[ \t]{0,3}")
 _FENCE_OPEN = re.compile(r"(`{3,}|~{3,})(.*)$")
@@ -297,7 +302,8 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
     Container rules and indented code are not modelled, so the second value lists constructs where this
     view could differ from a rendered page about a status: an unterminated fence or comment, a stray
     comment opener, a fence inside a quote or list item, a table whose rows do not start with a pipe, a table cell that reads as a status only once
-    markup is rendered, and indented text that mentions a status. The
+    markup is rendered, a processing instruction, declaration or CDATA section, backslashes before a backtick next to a status
+    label, and indented text that mentions a status. The
     caller must not grant eligibility when it is not empty. Line structure is kept.
     """
     lines = text.splitlines(keepends=True)
@@ -358,7 +364,7 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
                     notes.append("a comment opener left open on the line that closes a comment")
                 out.append(_blank(body) + newline)
                 continue
-        if "`" in _INLINE_CODE.sub("", body) and not _FENCE_OPEN.match(body, lead if not inline_comment else 0):
+        if "`" in _ESCAPED_TICK.sub("", _INLINE_CODE.sub("", body)) and not _FENCE_OPEN.match(body, lead if not inline_comment else 0):
             notes.append("a code span that continues onto another line")
         visible, inline_comment, stray = _blank_inline_comments(body, lines, index)
         if stray:
@@ -368,6 +374,10 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
         ):
             notes.append("a table that does not start each row with a pipe, or sits inside a quote or list item")
         outside_code = visible if raw_html else _INLINE_CODE.sub("", visible)
+        if _RAW_MARKUP.search(outside_code):
+            notes.append("an HTML processing instruction, declaration or CDATA section, whose content a page does not show")
+        if _UNESCAPED_AFTER_BACKSLASHES.search(visible) and _STATUS_LABEL_WORD.search(visible):
+            notes.append("backslashes before a backtick next to a status label")
         # Markup before or inside a label and its value changes how it reads; markup after it does not.
         if any(_MARKUP.search(outside_code[: label.end() + 16]) for label in _STATUS_LABEL_WORD.finditer(outside_code)):
             notes.append("a status label next to markup the reader does not interpret (entities, inline tags, images, links, escapes)")

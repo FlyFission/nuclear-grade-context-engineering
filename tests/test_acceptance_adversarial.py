@@ -1075,9 +1075,10 @@ _TABLE_DELIMITERS = [
 ]
 _TABLE_CELLS = [
     "f&#97;il", "<b>gap</b>", "`a | b`", "pass\\", "\\| gap", "gap \\| pass", "gap", "pass", "fail", "local", "x", "deferred",
-    "`gap`", "**gap**", "a \\| b", "planned", "not applicable",
+    "`gap`", "**gap**", "a \\| b", "planned", "not applicable", "Status: gap", "see Status: fail", "Status: pass",
 ]
 _TABLE_ROW_STYLES = ["| {} |", "{}", "| {}", "{} |", " | {} | ", "> | {} |", "- | {} |", "  | {} |", "    | {} |", "\t| {} |"]
+_TABLE_LABELLED = re.compile(r"status[*_]*:[ \t]*(not applicable|pass|fail|gap|deferred|planned)\b", re.IGNORECASE)
 _TABLE_STATUS = re.compile(r"\b(not applicable|pass|fail|gap|deferred|planned)\b", re.IGNORECASE)
 
 
@@ -1089,9 +1090,11 @@ def _table_oracle(renderer, text):
         columns = [i for i, header in enumerate(headers) if "status" in header]
         for row in re.findall(r"<tr>(.*?)</tr>", table.split("<tbody>")[-1], re.S):
             cells = [re.sub("<[^>]+>", "", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
-            for i in columns:
-                if i < len(cells):
-                    found += [word.lower() for word in _TABLE_STATUS.findall(cells[i])]
+            for i, cell in enumerate(cells):
+                if i in columns:
+                    found += [word.lower() for word in _TABLE_STATUS.findall(cell)]
+                else:  # a declaration written out in any other cell is still a declaration
+                    found += [word.lower() for word in _TABLE_LABELLED.findall(cell)]
     return found
 
 
@@ -1788,3 +1791,20 @@ def test_a_reference_label_with_an_escaped_bracket_is_still_a_definition(tmp_pat
     eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
     assert eligibility["state"] == "undetermined"
     assert any("link reference definition that continues" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("cell", ["Status: gap", "Status: fail", "**Status:** gap", "review; Status: gap"])
+def test_a_status_label_in_a_non_status_table_cell_withholds_eligibility(tmp_path, cell):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n| Check | Notes |\n| --- | --- |\n| review | {cell} |\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("status label inside a table cell" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("cell", ["see `Status: gap` for the format", "the status column", "pass"])
+def test_a_notes_cell_that_only_mentions_a_status_is_not_flagged(tmp_path, cell):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n| Check | Notes |\n| --- | --- |\n| review | {cell} |\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert not any("status label inside a table cell" in reason for reason in eligibility["reasons"])

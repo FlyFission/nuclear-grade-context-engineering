@@ -464,6 +464,8 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
             or (following.strip() and _REFERENCE_CONTINUES.match(following) and not _BLOCK_START.match(following))
         ):
             notes.append("a link reference definition that continues onto the next line, where a title or destination is not shown")
+        if visible.lstrip().startswith("|") and _STATUS_COLON.search(_INLINE_CODE.sub("", visible)):
+            notes.append("a status label inside a table cell, which the counters read only under a status, result or outcome column")
         if _hidden_cell_status(visible):
             notes.append("a table cell that reads as a status, or names a status column, only once markup is rendered (character references, inline tags, images, links, escapes)")
         if not raw_html:

@@ -1014,6 +1014,9 @@ _FUZZ_LINES = [
     "<?pi", "?>", "<?pi Status: gap ?>", "<!DOCTYPE x", "<![CDATA[", "]]>", "<!X Status: pass>",
     "\\`Status: gap\\`", "- \\`Status: fail\\`", "\\\\`Status: gap`", "a \\` b",
     "Status:", "gap", "**gap**", "Status: pass;", "Status: pass and", "Stat&#117;s: gap", "Sta<b>t</b>us: gap", "Stat<i></i>us: fail",
+    "[ref]: https://x", '[ref]: https://x "Status: gap"', "[ref]: https://x 'Status: fail'", "[ref]: https://x (Status: pass)",
+    '[ref]: https://x "t', "[ref]:", "[ref]: <https://x>", '  "Status: gap"', '"Status: pass"', "  'Status: fail'", "  (Status: gap)", 'Status: gap"',
+    "[a\\]b]: https://x", "[a\\[b]: https://x", "[ref]:\thttps://x", "  [ref]: https://x", "[ref]: https://x\\", "[a]b]: https://x",
     "<!-- c --> Status: gap", "--> Status: fail", "<!-- c --> <!-- d --> Status: pass", "<!-- c -->",
     "Status:\u00a0gap", "- Status:\u2003fail", "Status:\u00a0\u00a0pass", "Status: gap\u00a0",
 ]
@@ -1776,3 +1779,12 @@ def test_a_reference_definition_whose_title_closes_on_its_line_is_not_flagged(tm
     append(packet, "proof.md", f"\n{definition}\n")
     eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
     assert not any("link reference definition" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("label", ["foo\\]bar", "a\\[b", "x\\]", "\\]"])
+def test_a_reference_label_with_an_escaped_bracket_is_still_a_definition(tmp_path, label):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f'\n[{label}]: https://example.com\n  "Status: pass"\n')
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("link reference definition that continues" in reason for reason in eligibility["reasons"])

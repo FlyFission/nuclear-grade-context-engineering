@@ -214,7 +214,7 @@ _MARKUP = re.compile(
     r"|<(?![A-Za-z][A-Za-z0-9+.-]*:[^\s>]*>)/?[A-Za-z][^>]*>"  # inline HTML, but not an autolink
     r"|!\["  # image alt text
     r"|\]\("  # link destination and title
-    r"|^[ \t]{0,3}\[[^\]]+\]:"  # link reference definition
+    r"|^[ \t]{0,3}\[(?:[^\]\\]|\\.)+\]:"  # link reference definition
     r"|\\[!-/:-@\[-`{-~]"  # backslash escape
 )
 _STATUS_LABEL_WORD = re.compile(r"(?<![A-Za-z0-9])status(?![A-Za-z0-9])", re.IGNORECASE)
@@ -269,9 +269,9 @@ _BLOCK_START = re.compile(r"^(?:[ \t]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]|[ \t]{0,3}[
 
 
 # A link reference definition, and what may continue it on the next line (a destination or a title).
-_REFERENCE_DEFINITION = re.compile(r"^[ \t]{0,3}\[[^\]]+\]:")
+_REFERENCE_DEFINITION = re.compile(r"^[ \t]{0,3}\[(?:[^\]\\]|\\.)+\]:")
 # A title opened on the definition line and not closed on it.
-_REFERENCE_OPEN_TITLE = re.compile(r"""^[ \t]{0,3}\[[^\]]+\]:[ \t]*\S+[ \t]+(?:"[^"]*|'[^']*|\([^)]*)$""")
+_REFERENCE_OPEN_TITLE = re.compile(r"""^[ \t]{0,3}\[(?:[^\]\\]|\\.)+\]:[ \t]*\S+[ \t]+(?:"[^"]*|'[^']*|\([^)]*)$""")
 _REFERENCE_CONTINUES = re.compile(r"^[ \t]+\S|^[\"'(]")
 # Two or more backslashes before a pipe: renderers disagree on whether the pipe is a delimiter.
 _ESCAPED_PIPE = re.compile(r"\\{2,}\|")

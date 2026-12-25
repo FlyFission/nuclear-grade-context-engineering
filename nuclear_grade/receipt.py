@@ -264,6 +264,7 @@ _TABLE_DELIMITER = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:[-+*][ \t]+)?\|?[ \t]*:?-{
 _BLOCK_START = re.compile(r"^(?:[ \t]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]|[ \t]{0,3}[>#]|[ \t]{0,3}(?:`{3,}|~{3,})|[ \t]{0,3}<!--)")
 
 
+_UNICODE_SPACE = re.compile(r"[^\S\r\n\t]")
 _COLUMN_WORD = re.compile(r"status|result|outcome", re.IGNORECASE)
 _TAG = re.compile(r"</?[A-Za-z][^<>]*>")
 _IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
@@ -319,7 +320,8 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
     and indented text that mentions a status. The
     caller must not grant eligibility when it is not empty. Line structure is kept.
     """
-    lines = text.splitlines(keepends=True)
+    # A page shows a non-breaking or wide space as a space; a tab or a form feed is no different to a reader.
+    lines = _UNICODE_SPACE.sub(" ", text).splitlines(keepends=True)
     out: list[str] = []
     notes: list[str] = []
     fence: tuple[str, int, bool] | None = None

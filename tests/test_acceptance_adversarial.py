@@ -989,7 +989,7 @@ RENDERED_CORPUS = [
     ("[Status: pass](http://x)\n", ["pass"]),
 ]
 # Line-bound: a value on the next line is a soft-wrapped declaration, which the reader reports instead of reading.
-_STATUS_LINE = re.compile(r"Status[*_]*:[*_]*[ \t]*[*_]*[ \t]*([a-z]+)", re.IGNORECASE)
+_STATUS_LINE = re.compile(r"Status[*_]*:[*_]*[^\S\r\n]*[*_]*[^\S\r\n]*([a-z]+)", re.IGNORECASE)
 
 
 @pytest.mark.parametrize(("document", "rendered"), RENDERED_CORPUS)
@@ -1014,6 +1014,7 @@ _FUZZ_LINES = [
     "<?pi", "?>", "<?pi Status: gap ?>", "<!DOCTYPE x", "<![CDATA[", "]]>", "<!X Status: pass>",
     "\\`Status: gap\\`", "- \\`Status: fail\\`", "\\\\`Status: gap`", "a \\` b",
     "Status:", "gap", "**gap**", "Status: pass;", "Status: pass and", "Stat&#117;s: gap", "Sta<b>t</b>us: gap", "Stat<i></i>us: fail",
+    "Status:\u00a0gap", "- Status:\u2003fail", "Status:\u00a0\u00a0pass", "Status: gap\u00a0",
 ]
 
 
@@ -1558,3 +1559,15 @@ def test_an_ordinary_or_non_status_table_header_is_not_flagged_as_spelled(tmp_pa
     append(packet, "proof.md", f"\n| Check | {header} |\n|---|---|\n| local | pass |\n")
     eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
     assert not any("names a status column" in reason for reason in eligibility["reasons"])
+
+
+# --- Unicode spaces ----------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("space", ["\u00a0", "\u2003", "\u3000", "\u202f", "\x0b", "\x0c"])
+def test_a_status_declaration_separated_by_a_unicode_space_is_counted(tmp_path, space):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n- Status:{space}gap\n")
+    acceptance = receipt_for(packet)["acceptance"]
+    assert acceptance["release_eligibility"]["state"] == "blocked"
+    assert acceptance["evidence_status"]["open_items"] >= 1

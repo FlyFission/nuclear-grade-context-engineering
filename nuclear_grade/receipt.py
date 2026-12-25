@@ -32,6 +32,7 @@ signature: anyone who can edit the packet can regenerate it.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import platform
 import re
@@ -251,6 +252,30 @@ _TABLE_DELIMITER = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:[-+*][ \t]+)?\|?[ \t]*:?-{
 _BLOCK_START = re.compile(r"^(?:[ \t]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]|[ \t]{0,3}[>#]|[ \t]{0,3}(?:`{3,}|~{3,})|[ \t]{0,3}<!--)")
 
 
+_TAG = re.compile(r"</?[A-Za-z][^<>]*>")
+_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+_ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
+
+
+def _rendered_cell(cell: str) -> str:
+    """The text of a table cell as a page shows it: character references, inline tags, images, links and escapes."""
+    text = _IMAGE.sub(r"\1", cell)
+    text = _LINK.sub(r"\1", text)
+    return html.unescape(_ESCAPE.sub(r"\1", _TAG.sub("", text)))
+
+
+def _hidden_cell_status(line: str) -> bool:
+    """True if a table row has a cell that reads as a status only once markup is rendered ("f&#97;il", "<b>fail</b>")."""
+    if not line.lstrip().startswith("|"):
+        return False
+    for cell in line.strip().strip("|").split("|"):
+        rendered = _cell_status(_rendered_cell(cell))
+        if rendered is not None and rendered != _cell_status(cell):
+            return True
+    return False
+
+
 def _evidence_view(text: str) -> str:
     """The evidence the reader may use. See ``_scan_evidence`` for what it hides and when it gives up."""
     return _scan_evidence(text)[0]
@@ -271,8 +296,8 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
 
     Container rules and indented code are not modelled, so the second value lists constructs where this
     view could differ from a rendered page about a status: an unterminated fence or comment, a stray
-    comment opener, a fence inside a quote or list item, a table whose rows do not start with a pipe, and
-    indented text that mentions a status. The
+    comment opener, a fence inside a quote or list item, a table whose rows do not start with a pipe, a table cell that reads as a status only once
+    markup is rendered, and indented text that mentions a status. The
     caller must not grant eligibility when it is not empty. Line structure is kept.
     """
     lines = text.splitlines(keepends=True)
@@ -346,6 +371,8 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
         # Markup before or inside a label and its value changes how it reads; markup after it does not.
         if any(_MARKUP.search(outside_code[: label.end() + 16]) for label in _STATUS_LABEL_WORD.finditer(outside_code)):
             notes.append("a status label next to markup the reader does not interpret (entities, inline tags, images, links, escapes)")
+        if _hidden_cell_status(visible):
+            notes.append("a table cell that reads as a status only once markup is rendered (character references, inline tags, images, links, escapes)")
         if not raw_html:
             visible = _blank_example_spans(visible)
         elif any(_STATUS_LABEL.match(span.group(2)) for span in _INLINE_CODE.finditer(visible)):

@@ -1378,3 +1378,26 @@ def test_a_normal_table_and_a_setext_rule_are_not_flagged(tmp_path):
     packet = minimal_standard_packet(tmp_path)
     append(packet, "verification.md", "\nHeading\n-------\n\n| Claim | Status |\n|:--|--:|\n| C-001 | pass |\n")
     assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "open_to_decision"
+
+
+# --- A status written so that only the rendered page shows it, in a table cell ----------------------
+
+
+@pytest.mark.parametrize(
+    "cell",
+    ["f&#97;il", "f&#x61;il", "&#102;ail", "<b>fail</b>", "f<b></b>ail", "<span>fail</span>", "![fail](x.png)", "fail&nbsp;"],
+)
+def test_a_table_cell_that_reads_as_a_status_only_once_rendered_withholds_eligibility(tmp_path, cell):
+    packet = minimal_standard_packet(tmp_path)
+    append(packet, "verification.md", f"\n| C-002 | {cell} | test |\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("only once markup is rendered" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("cell", ["f&amp;il", "fa&iexcl;l", "pass &amp; ok", "a &lt; b", "f\\ail", "fail <br> notes"])
+def test_markup_in_a_cell_that_does_not_render_as_a_status_is_not_flagged(tmp_path, cell):
+    packet = minimal_standard_packet(tmp_path)
+    append(packet, "verification.md", f"\n| C-002 | {cell} | test |\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert not any("only once markup is rendered" in reason for reason in eligibility["reasons"])

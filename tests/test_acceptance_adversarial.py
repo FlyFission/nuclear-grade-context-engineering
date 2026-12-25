@@ -1014,6 +1014,7 @@ _FUZZ_LINES = [
     "<?pi", "?>", "<?pi Status: gap ?>", "<!DOCTYPE x", "<![CDATA[", "]]>", "<!X Status: pass>",
     "\\`Status: gap\\`", "- \\`Status: fail\\`", "\\\\`Status: gap`", "a \\` b",
     "Status:", "gap", "**gap**", "Status: pass;", "Status: pass and", "Stat&#117;s: gap", "Sta<b>t</b>us: gap", "Stat<i></i>us: fail",
+    "<!-- c --> Status: gap", "--> Status: fail", "<!-- c --> <!-- d --> Status: pass", "<!-- c -->",
     "Status:\u00a0gap", "- Status:\u2003fail", "Status:\u00a0\u00a0pass", "Status: gap\u00a0",
 ]
 
@@ -1729,3 +1730,49 @@ def test_a_one_column_table_in_a_quote_or_list_withholds_eligibility(tmp_path, q
     packet = minimal_quick_packet(tmp_path)
     append(packet, "proof.md", f"\n{quote}| Status |\n{quote}| --- |\n{quote}| gap |\n")
     assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "undetermined"
+
+
+# --- Text after a comment terminator; a reference title that opens on its definition line ------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["<!-- note --> Status: gap", "<!--\nnote\n--> Status: gap", "<!-- a --> b <!-- c --> Status: gap", "<!-- a -->\nStatus: gap"],
+)
+def test_text_after_a_comment_terminator_is_visible_and_counted(tmp_path, text):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{text}\n")
+    acceptance = receipt_for(packet)["acceptance"]
+    assert acceptance["release_eligibility"]["state"] == "blocked"
+    assert acceptance["evidence_status"]["open_items"] >= 1
+
+
+@pytest.mark.parametrize("text", ["<!-- note -->", "<!--\nnote\n-->", "<!-- Status: gap -->", "<!--\nStatus: gap\n-->"])
+def test_a_comment_with_nothing_after_it_stays_hidden(tmp_path, text):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{text}\n")
+    assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "open_to_decision"
+
+
+@pytest.mark.parametrize(
+    "definition",
+    [
+        '[ref]: https://example.com "title\nStatus: pass\n"',
+        "[ref]: https://example.com 'title\nStatus: pass\n'",
+        "[ref]: https://example.com (title\nStatus: pass\n)",
+    ],
+)
+def test_a_reference_title_that_opens_on_the_definition_line_withholds_eligibility(tmp_path, definition):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{definition}\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("link reference definition that continues" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("definition", ['[ref]: https://example.com "ok"', '[ref]: https://example.com "ok" extra', "[ref]: https://example.com"])
+def test_a_reference_definition_whose_title_closes_on_its_line_is_not_flagged(tmp_path, definition):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{definition}\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert not any("link reference definition" in reason for reason in eligibility["reasons"])

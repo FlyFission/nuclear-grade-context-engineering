@@ -270,6 +270,8 @@ _BLOCK_START = re.compile(r"^(?:[ \t]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]|[ \t]{0,3}[
 
 # A link reference definition, and what may continue it on the next line (a destination or a title).
 _REFERENCE_DEFINITION = re.compile(r"^[ \t]{0,3}\[[^\]]+\]:")
+# A title opened on the definition line and not closed on it.
+_REFERENCE_OPEN_TITLE = re.compile(r"""^[ \t]{0,3}\[[^\]]+\]:[ \t]*\S+[ \t]+(?:"[^"]*|'[^']*|\([^)]*)$""")
 _REFERENCE_CONTINUES = re.compile(r"^[ \t]+\S|^[\"'(]")
 # Two or more backslashes before a pipe: renderers disagree on whether the pipe is a delimiter.
 _ESCAPED_PIPE = re.compile(r"\\{2,}\|")
@@ -351,14 +353,20 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
                 fence = None
             out.append(_blank(body) + newline)
             continue
+        resumed = ""  # the blanked comment that a line opened or closed, ahead of text a page still shows
         if html_block:
-            html_block = "-->" not in body
-            if not html_block and _dangling_opener(body[body.find("-->") + 3 :]):
+            end = body.find("-->")
+            if end < 0:
+                out.append(_blank(body) + newline)
+                continue
+            html_block = False
+            if _dangling_opener(body[end + 3 :]):
                 notes.append("a comment opener left open on the line that closes a comment")
-            out.append(_blank(body) + newline)
-            continue
-        prefix = ""
-        if inline_comment:
+            resumed, body = _blank(body[: end + 3]), body[end + 3 :]
+        prefix = resumed
+        if resumed:
+            lead = 0
+        elif inline_comment:
             end = body.find("-->")
             if end < 0:
                 out.append(_blank(body) + newline)
@@ -396,11 +404,15 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
             if body.startswith("<!--", lead):
                 if lead > 0 and body[:lead].strip():
                     notes.append("an HTML comment inside a quote or list item")
-                html_block = body.find("-->", lead + 2) < 0
-                if not html_block and _dangling_opener(body[lead:]):
+                end = body.find("-->", lead + 2)
+                html_block = end < 0
+                if html_block:
+                    out.append(_blank(body) + newline)
+                    continue
+                if _dangling_opener(body[lead:]):
                     notes.append("a comment opener left open on the line that closes a comment")
-                out.append(_blank(body) + newline)
-                continue
+                # Text after the terminator is outside the comment and a page shows it.
+                prefix, body, lead = _blank(body[: end + 3]), body[end + 3 :], 0
         if "`" in _ESCAPED_TICK.sub("", _INLINE_CODE.sub("", body)) and not _FENCE_OPEN.match(body, lead if not inline_comment else 0):
             notes.append("a code span that continues onto another line")
         visible, inline_comment, stray = _blank_inline_comments(body, lines, index)
@@ -448,6 +460,7 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
             notes.append("a table row with several backslashes before a pipe, which renderers split differently")
         if _REFERENCE_DEFINITION.match(visible) and (
             visible.rstrip().endswith(":")
+            or _REFERENCE_OPEN_TITLE.match(visible.rstrip())
             or (following.strip() and _REFERENCE_CONTINUES.match(following) and not _BLOCK_START.match(following))
         ):
             notes.append("a link reference definition that continues onto the next line, where a title or destination is not shown")

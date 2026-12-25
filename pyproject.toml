@@ -123,6 +123,8 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 120
+# Run folders hold code the benchmarked agents wrote; it is evidence, not repo code.
+extend-exclude = ["evals/catch-rate/data"]
 target-version = "py311"
 
 [tool.ruff.lint]

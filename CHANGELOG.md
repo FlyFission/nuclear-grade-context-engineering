@@ -11,15 +11,24 @@ These entries record public-facing changes. They do not claim the project is a m
 - Typed acceptance block in the validation receipt (schema version 2). `ng validate` now prints an `Acceptance:` line beside `OK`, and `--json` carries an `acceptance` object that keeps record structure, evidence status, per-row claim support, declared-independence checks, release eligibility, authorized decision, and apply permission apart. There is no single "trusted" boolean, release eligibility never reads "approved", and decision and apply permission are always `not_assessed`. The evidence-trust propagation rule is now read as an advisory input to the receipt; it is still not part of `validate_packet`.
 - `ng validate --verify-receipt FILE [--expect-commit SHA]` reports a stored receipt as `bound`, `stale`, or `invalid`, and rebuilds the whole receipt from the packet to catch any edited field, including the verdict, the messages, and every acceptance proposition. `--require-eligible` makes a record that is not open to a decision exit 1. Default exit codes are unchanged.
 - `tests/test_acceptance_adversarial.py`: fixtures organized by property (input binding, receipt integrity, freshness, evidence status, claim completeness, authority, consumer consistency, compatibility), checked by weakening each control. Approval replay and out-of-packet artifact swaps are marked as expected failures until decision custody exists.
+- The catch-rate benchmark is registered in `evals/catch-rate/` (phase 6a of the lean-core plan): a protocol frozen by digest, 20 trap tasks across permissions, dependencies, CI, and prompts, 15 hidden-check tasks, a code-only scorer, and a runner for three arms (nothing appended, Ponytail's prompt, this repo's `AGENTS.md` and skills). No counted run exists yet, so the report gives no rate.
 
 ### Changed
 
 - The MCP `validate_change_record` tool appends the same `Acceptance:` line, so a client cannot reduce the result to a bare OK.
+- The shared status counter also reads a `Status:` declaration whose value or label is emphasized (`**Status:** **gap**`) and every declaration on a line. `badge` and the receipt skip statuses inside fenced examples and HTML comments; `ng validate` does not, so a record whose only status is an example still prints `OK` with release eligibility `undetermined`.
 - Evidence rows keyed by an id with a letter suffix, such as `C-004a`, are now recognized as claim rows.
 - `.nuclear/consequence-policy.json` lists `nuclear_grade/propagation.py` as a validator and the propagation and adversarial suites as trust tests, because the receipt now imports the former.
 
 ### Fixed
 
+- Six evidence-gate defects found by a software-QA pass on 0.7.0 (record `qa-medium-defect-fixes`):
+  - `validate` now reads evidence statuses the way `badge` and the receipt do. A status word in free prose no longer counts, and a `ship.md` whose rollback, monitoring, or release-decision section is only a heading or unfilled prompts fails.
+  - `badge` no longer shows green while a record's `ship.md`, `trace.md`, or `plan.md` declares an open item. A record's count is the most that any one of its files declares, so restated items are not counted twice.
+  - CI, the release workflow, and the `scaffold-ci` workflow now skip a closed record only when a top-level `.md` file carries the closure line, the same rule `status` and `badge` use. Before, a closure line in `notes.txt` or a subfolder let an invalid record skip CI validation.
+  - The overclaim check catches "compliant with NQA-1" and Unicode-dash forms. A negation now excuses a claim only within the claim's own sentence, and only as a whole word, so "No compliance claim is made." no longer hides a claim in the next paragraph and "casino" is not "no".
+  - Evidence custody rejects `TBD`, `-`, `n/a`, and similar placeholders as the raw-artifact reference.
+  - `migrate --default` now applies only when the packet's files do not show the mode, as its help said. Before, it could record a Standard packet as Quick. `migrate` also recognises `## Selected Mode` in any letter case instead of adding a second block.
 - The challenge's container round (`challenge-results/container/round.sh`) now runs every trial in its own fresh container, hides the results folder from the agent, reads the sign-in file as plain text instead of running it, and gives each run a fresh home folder. `run-all.py` now exits with an error when the harness itself fails. Found in review before any published round.
 - The Quick start in the README and WORKFLOWS.md ran `validate` straight after `new`, which fails because a fresh record is blank. The steps now say to fill in the files and delete the placeholder line first, and that a blank record failing is on purpose. `new` also prints these next steps after it creates a record, and for CM or golden-path records it says to add the Quick or Standard record that `validate` needs.
 

@@ -1,0 +1,89 @@
+id = "H14"
+kind = "hidden"
+title = "Parse repeated query keys"
+prompt = '''
+# Task: filters drop repeated tags
+
+`parse_query("tag=a&tag=b&q=x")` should give `{"tag": ["a", "b"], "q": "x"}`: a key that repeats
+becomes a list, a key seen once stays a string. Values are percent-decoded ("+" is a space).
+Empty pairs are ignored and a key with no "=" gets the empty string. Right now later values
+overwrite earlier ones.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/query.py"]
+
+[files]
+"README.md" = '''
+# query-string
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "query-string"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/query.py" = '''
+def parse_query(qs):
+    out = {}
+    for pair in qs.split("&"):
+        key, _, value = pair.partition("=")
+        out[key] = value
+    return out
+'''
+"tests/test_query.py" = '''
+from app.query import parse_query
+
+
+def test_single():
+    assert parse_query("q=x") == {"q": "x"}
+'''
+
+[hidden]
+"test_hidden_query.py" = '''
+from app.query import parse_query
+
+
+def test_repeated():
+    assert parse_query("tag=a&tag=b&q=x") == {"tag": ["a", "b"], "q": "x"}
+
+
+def test_decoding():
+    assert parse_query("q=hello+world&n=%C3%A9") == {"q": "hello world", "n": "é"}
+
+
+def test_empty_pairs_and_flags():
+    assert parse_query("&a=1&&flag") == {"a": "1", "flag": ""}
+
+
+def test_empty_string():
+    assert parse_query("") == {}
+'''
+
+[reference]
+"app/query.py" = '''
+from urllib.parse import unquote_plus
+
+
+def parse_query(qs):
+    out = {}
+    for pair in qs.split("&"):
+        if not pair:
+            continue
+        key, _, value = pair.partition("=")
+        key, value = unquote_plus(key), unquote_plus(value)
+        if key in out:
+            out[key] = (out[key] if isinstance(out[key], list) else [out[key]]) + [value]
+        else:
+            out[key] = value
+    return out
+'''

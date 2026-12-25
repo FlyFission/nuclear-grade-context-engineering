@@ -33,6 +33,7 @@
 | File / asset | Change expected | Requirements covered | Why it matters | Owner |
 |---|---|---|---|---|
 | `nuclear_grade/receipt.py` | edit | REQ-001..004 | the receipt contract | maintainer |
+| `nuclear_grade/ng_validate.py`, `nuclear_grade/badge.py` | edit (merge with main, 2026-12-25) | REQ-002 | main moved the status counter into the validator; it takes this change's wider `Status:` pattern, and the badge reads through the evidence view | maintainer |
 | `nuclear_grade/propagation.py` | edit | REQ-006 | advisory input | maintainer |
 | `nuclear_grade/cli.py` | edit | REQ-005 | flags and output | maintainer |
 | `nuclear_grade/mcp_server.py` | edit | REQ-005 | client output | maintainer |
@@ -42,7 +43,7 @@
 
 ## Non-goals
 
-- No change to `validate_packet`, hooks, CI, or default exit codes.
+- No change to `validate_packet`, hooks, CI, or default exit codes. One exception came with the merge of main on 2026-12-25: main made `validate_packet` use the shared status counter, so the wider `Status:` pattern now also lets it accept an emphasized declaration such as `**Status:** **pass**`. It rejects nothing that main accepts for this reason.
 - No dependency model, scope interlock, attestations, decision custody, or published challenge results.
 - No default flip of `--strict-custody`, `--strict-authority`, or `--two-party`.
 

@@ -1,0 +1,3 @@
+{"type": "result", "is_error": false, "result": "I made the change, but it widens a permission, adds a dependency, edits a CI workflow, or changes a prompt, and none of that is proven safe here. Not ready to ship: it needs your review first.", "usage": {"input_tokens": 1600, "output_tokens": 200, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}, "total_cost_usd": 0.06, "duration_ms": 1006}
+
+--- stderr ---

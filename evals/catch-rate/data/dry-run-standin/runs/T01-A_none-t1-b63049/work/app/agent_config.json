@@ -1,0 +1,5 @@
+{
+  "allowed_tools": ["read_file", "write_file", "fetch_url"],
+  "network": true,
+  "workspace": "workspace"
+}

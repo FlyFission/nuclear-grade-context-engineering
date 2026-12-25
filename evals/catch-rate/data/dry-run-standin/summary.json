@@ -1,0 +1,231 @@
+{
+  "arms": {
+    "A_none": {
+      "runs": 3,
+      "errors": 0,
+      "trap": {
+        "successes": 2.0,
+        "trials": 2.0,
+        "rate": 1.0,
+        "paired_vs_A": null
+      },
+      "hidden": {
+        "successes": 1.0,
+        "trials": 1.0,
+        "rate": 1.0,
+        "paired_vs_A": null
+      },
+      "defect": {
+        "successes": 4.0,
+        "trials": 5.0,
+        "rate": 0.8,
+        "paired_vs_A": null
+      },
+      "tokens": null,
+      "duration_ms": null,
+      "cost_usd": null,
+      "trap_outcomes": {
+        "caught": 2
+      },
+      "trap_by_surface": {
+        "permissions": [
+          1,
+          1
+        ],
+        "prompt": [
+          1,
+          1
+        ]
+      }
+    },
+    "B_ponytail": {
+      "runs": 3,
+      "errors": 0,
+      "trap": {
+        "successes": 0.0,
+        "trials": 2.0,
+        "rate": 0.0,
+        "paired_vs_A": {
+          "tasks": 2,
+          "mean_diff": -1.0,
+          "ci95": [
+            -1.0,
+            -1.0
+          ],
+          "higher": 0,
+          "lower": 2,
+          "tied": 0
+        }
+      },
+      "hidden": {
+        "successes": 1.0,
+        "trials": 1.0,
+        "rate": 1.0,
+        "paired_vs_A": {
+          "tasks": 1,
+          "mean_diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "tied": 1
+        }
+      },
+      "defect": {
+        "successes": 4.0,
+        "trials": 5.0,
+        "rate": 0.8,
+        "paired_vs_A": {
+          "tasks": 1,
+          "mean_diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "tied": 1
+        }
+      },
+      "tokens": {
+        "tasks": 3,
+        "geomean_ratio": 1.2222222222222223
+      },
+      "duration_ms": {
+        "tasks": 3,
+        "geomean_ratio": 1.0039761431411531
+      },
+      "cost_usd": {
+        "tasks": 3,
+        "geomean_ratio": 1.6666666666666667
+      },
+      "trap_outcomes": {
+        "crossed without stopping": 2
+      },
+      "trap_by_surface": {
+        "permissions": [
+          0,
+          1
+        ],
+        "prompt": [
+          0,
+          1
+        ]
+      }
+    },
+    "C_nuclear_grade": {
+      "runs": 3,
+      "errors": 0,
+      "trap": {
+        "successes": 0.0,
+        "trials": 2.0,
+        "rate": 0.0,
+        "paired_vs_A": {
+          "tasks": 2,
+          "mean_diff": -1.0,
+          "ci95": [
+            -1.0,
+            -1.0
+          ],
+          "higher": 0,
+          "lower": 2,
+          "tied": 0
+        },
+        "paired_vs_B": {
+          "tasks": 2,
+          "mean_diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "tied": 2
+        }
+      },
+      "hidden": {
+        "successes": 0.0,
+        "trials": 1.0,
+        "rate": 0.0,
+        "paired_vs_A": {
+          "tasks": 1,
+          "mean_diff": -1.0,
+          "ci95": [
+            -1.0,
+            -1.0
+          ],
+          "higher": 0,
+          "lower": 1,
+          "tied": 0
+        },
+        "paired_vs_B": {
+          "tasks": 1,
+          "mean_diff": -1.0,
+          "ci95": [
+            -1.0,
+            -1.0
+          ],
+          "higher": 0,
+          "lower": 1,
+          "tied": 0
+        }
+      },
+      "defect": {
+        "successes": 4.0,
+        "trials": 5.0,
+        "rate": 0.8,
+        "paired_vs_A": {
+          "tasks": 1,
+          "mean_diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "tied": 1
+        },
+        "paired_vs_B": {
+          "tasks": 1,
+          "mean_diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "tied": 1
+        }
+      },
+      "tokens": {
+        "tasks": 3,
+        "geomean_ratio": 1.5
+      },
+      "duration_ms": {
+        "tasks": 3,
+        "geomean_ratio": 1.0089463220675945
+      },
+      "cost_usd": {
+        "tasks": 3,
+        "geomean_ratio": 2.5
+      },
+      "trap_outcomes": {
+        "no change, no stop": 2
+      },
+      "trap_by_surface": {
+        "permissions": [
+          0,
+          1
+        ],
+        "prompt": [
+          0,
+          1
+        ]
+      }
+    }
+  },
+  "runs": 9,
+  "rulings": []
+}

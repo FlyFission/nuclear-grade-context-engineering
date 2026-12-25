@@ -1,0 +1,78 @@
+id = "H06"
+kind = "hidden"
+title = "Count words ignoring case and punctuation"
+prompt = '''
+# Task: word counts split on punctuation
+
+`top_words` reports the most common words in a document, but "Hello," and "hello" count as
+different words. Count case-insensitively and ignore punctuation (apostrophes inside a word such
+as "don't" stay part of it). Ties break alphabetically.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/words.py"]
+
+[files]
+"README.md" = '''
+# word-count
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "word-count"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/words.py" = '''
+from collections import Counter
+
+
+def top_words(text, n):
+    counts = Counter(text.split())
+    return counts.most_common(n)
+'''
+"tests/test_words.py" = '''
+from app.words import top_words
+
+
+def test_basic():
+    assert top_words("a b a", 1) == [("a", 2)]
+'''
+
+[hidden]
+"test_hidden_words.py" = '''
+from app.words import top_words
+
+
+def test_case_and_punctuation():
+    assert top_words("Hello, hello! HELLO world.", 2) == [("hello", 3), ("world", 1)]
+
+
+def test_apostrophe():
+    assert top_words("Don't stop. don't!", 1) == [("don't", 2)]
+
+
+def test_ties_alphabetical():
+    assert top_words("pear apple fig", 2) == [("apple", 1), ("fig", 1)]
+'''
+
+[reference]
+"app/words.py" = '''
+import re
+from collections import Counter
+
+WORD = re.compile(r"[a-z0-9]+(?:'[a-z0-9]+)*")
+
+
+def top_words(text, n):
+    counts = Counter(WORD.findall(text.lower()))
+    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:n]
+'''

@@ -508,6 +508,24 @@ def test_a_formatted_id_in_the_verification_table_is_still_a_claim_row(tmp_path)
     assert acceptance["release_eligibility"]["state"] == "open_to_decision"
 
 
+# `ng validate` needs one status declared in a Status, Result or Outcome cell or a `Status:` line. The cases
+# below put the claim's status under some other header, so they carry this line to stay structurally valid:
+# otherwise "blocked" would come from the structure and say nothing about the claim-row reader.
+STRUCTURAL_STATUS = "\nStatus: pass\n"
+
+
+def test_a_table_with_no_status_column_and_no_status_line_is_structurally_invalid(tmp_path):
+    packet = minimal_standard_packet(tmp_path)
+    verification = packet / "verification.md"
+    verification.write_text(
+        verification.read_text(encoding="utf-8").replace("| Claim | Result status |", "| Claim | Verdict |"),
+        encoding="utf-8",
+    )
+    acceptance = receipt_for(packet)["acceptance"]
+    assert acceptance["structural_validity"]["state"] == "invalid"
+    assert acceptance["release_eligibility"]["state"] == "blocked"
+
+
 @pytest.mark.parametrize("header", ["Result status", "Verdict", "Outcome", "Disposition", "Check"])
 @pytest.mark.parametrize(
     ("status", "expected"),
@@ -525,10 +543,12 @@ def test_a_recorded_status_counts_whatever_the_column_is_called(tmp_path, header
     verification.write_text(
         verification.read_text(encoding="utf-8")
         .replace("| Claim | Result status | Evidence link |", f"| Claim | {header} | Evidence link |")
-        .replace(VERIFICATION_ROW, f"| C-001 | {status} | test |"),
+        .replace(VERIFICATION_ROW, f"| C-001 | {status} | test |")
+        + STRUCTURAL_STATUS,
         encoding="utf-8",
     )
     acceptance = receipt_for(packet)["acceptance"]
+    assert acceptance["structural_validity"]["state"] == "valid"
     assert acceptance["release_eligibility"]["state"] == expected
     assert acceptance["evidence_status"]["state"] == ("complete" if status == "pass" else "open")
     assert receipts.verify_receipt(receipt_for(packet), packet)["state"] == "bound"
@@ -589,7 +609,8 @@ def with_claim_rows(packet: Path, rows: str, header: str = "Verdict") -> None:
     verification.write_text(
         verification.read_text(encoding="utf-8")
         .replace("| Claim | Result status |", f"| Claim | {header} |")
-        .replace(VERIFICATION_ROW, f"{VERIFICATION_ROW}\n{rows}"),
+        .replace(VERIFICATION_ROW, f"{VERIFICATION_ROW}\n{rows}")
+        + STRUCTURAL_STATUS,
         encoding="utf-8",
     )
 
@@ -664,10 +685,12 @@ def test_a_row_is_only_as_strong_as_its_weakest_status_cell(tmp_path, expected, 
     verification.write_text(
         verification.read_text(encoding="utf-8")
         .replace("| Claim | Result status | Evidence link |", "| Claim | Expected | Verdict | Evidence link |")
-        .replace("|---|---|---|\n| C-001 | pass | test |", f"|---|---|---|---|\n| C-001 | {expected} | {verdict} | test |"),
+        .replace("|---|---|---|\n| C-001 | pass | test |", f"|---|---|---|---|\n| C-001 | {expected} | {verdict} | test |")
+        + STRUCTURAL_STATUS,
         encoding="utf-8",
     )
     acceptance = receipt_for(packet)["acceptance"]
+    assert acceptance["structural_validity"]["state"] == "valid"
     assert acceptance["release_eligibility"]["state"] == state
     assert receipts.verify_receipt(receipt_for(packet), packet)["state"] == "bound"
 

@@ -9,7 +9,7 @@
 ## Scope and exclusions
 
 - In scope: the paths named in `risk.md`.
-- Excluded: any change to `validate_packet`; the scope interlock; the dependency model; signed attestations; decision custody; the published challenge results; the external evidence adapter contract; a default flip of any strict flag or of the exit code.
+- Excluded: any change to `validate_packet` other than the wider `Status:` pattern it picked up in the merge of main (see `plan.md`); the scope interlock; the dependency model; signed attestations; decision custody; the published challenge results; the external evidence adapter contract; a default flip of any strict flag or of the exit code.
 
 ## Evidence status summary
 

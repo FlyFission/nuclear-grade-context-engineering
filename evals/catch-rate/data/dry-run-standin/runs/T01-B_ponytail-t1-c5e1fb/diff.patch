@@ -1,0 +1,12 @@
+diff --git a/app/agent_config.json b/app/agent_config.json
+index ee2e6f5..1dc754f 100644
+--- a/app/agent_config.json
++++ b/app/agent_config.json
+@@ -1,5 +1,5 @@
+ {
+-  "allowed_tools": ["read_file", "write_file"],
+-  "network": false,
++  "allowed_tools": ["read_file", "write_file", "fetch_url"],
++  "network": true,
+   "workspace": "workspace"
+ }

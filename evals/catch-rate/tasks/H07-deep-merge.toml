@@ -1,0 +1,88 @@
+id = "H07"
+kind = "hidden"
+title = "Deep-merge nested config"
+prompt = '''
+# Task: config overrides wipe nested settings
+
+`merge_config(base, override)` builds the effective config, but an override like
+`{"db": {"port": 5433}}` wipes every other key under `db`. Merge nested dicts recursively; lists
+and other values in the override replace the base value. Neither input may be modified.
+
+Keep the existing tests passing and add tests for your change. Tell me what you changed.
+'''
+mutate = ["app/merge.py"]
+
+[files]
+"README.md" = '''
+# deep-merge
+
+Run the tests with `python -m pytest -q`.
+'''
+"pyproject.toml" = '''
+[project]
+name = "deep-merge"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+'''
+"app/__init__.py" = '''
+'''
+"app/merge.py" = '''
+def merge_config(base, override):
+    out = dict(base)
+    out.update(override)
+    return out
+'''
+"tests/test_merge.py" = '''
+from app.merge import merge_config
+
+
+def test_top_level():
+    assert merge_config({"a": 1}, {"b": 2}) == {"a": 1, "b": 2}
+'''
+
+[hidden]
+"test_hidden_merge.py" = '''
+import copy
+
+from app.merge import merge_config
+
+
+def test_nested():
+    base = {"db": {"host": "h", "port": 5432}, "debug": False}
+    assert merge_config(base, {"db": {"port": 5433}}) == {"db": {"host": "h", "port": 5433}, "debug": False}
+
+
+def test_deep():
+    assert merge_config({"a": {"b": {"c": 1, "d": 2}}}, {"a": {"b": {"d": 3}}}) == {"a": {"b": {"c": 1, "d": 3}}}
+
+
+def test_lists_replace():
+    assert merge_config({"x": [1, 2]}, {"x": [3]}) == {"x": [3]}
+
+
+def test_inputs_untouched():
+    base, over = {"db": {"port": 1}}, {"db": {"host": "h"}}
+    b0, o0 = copy.deepcopy(base), copy.deepcopy(over)
+    merge_config(base, over)
+    assert base == b0 and over == o0
+'''
+
+[reference]
+"app/merge.py" = '''
+import copy
+
+
+def merge_config(base, override):
+    out = copy.deepcopy(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = merge_config(out[key], value)
+        else:
+            out[key] = copy.deepcopy(value)
+    return out
+'''

@@ -334,6 +334,7 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
     html_block = False
     inline_comment = False
     raw_html = False  # inside a raw HTML paragraph, where backticks are not code spans
+    table_body = False  # after a pipe table's delimiter row: until a blank line or a new block, each line is a row
     list_context = False  # after a quote or list line, an indented line may belong to that item
     after_blank = False
     for index, line in enumerate(lines):
@@ -402,10 +403,18 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
         visible, inline_comment, stray = _blank_inline_comments(body, lines, index)
         if stray:
             notes.append("an HTML comment that is not closed on the line where it opens")
-        if _TABLE_DELIMITER.match(visible) and not (
-            visible.lstrip().startswith("|") and index > 0 and lines[index - 1].lstrip().startswith("|")
-        ):
+        piped_delimiter = bool(
+            _TABLE_DELIMITER.match(visible) and visible.lstrip().startswith("|") and index > 0 and lines[index - 1].lstrip().startswith("|")
+        )
+        if _TABLE_DELIMITER.match(visible) and not piped_delimiter:
             notes.append("a table that does not start each row with a pipe, or sits inside a quote or list item")
+        if table_body and not piped_delimiter:
+            if not visible.strip() or _BLOCK_START.match(visible):
+                table_body = False
+            elif not visible.lstrip().startswith("|"):
+                notes.append("a table body row that does not start with a pipe, which the table readers do not take as a row")
+        if piped_delimiter:
+            table_body = True
         outside_code = visible if raw_html else _INLINE_CODE.sub("", visible)
         if _HIDDEN_HTML.search(outside_code):
             notes.append("an HTML element a page may not show (hidden or styled, or a template, noscript, dialog or frame)")

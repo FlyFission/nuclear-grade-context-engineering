@@ -1621,3 +1621,30 @@ def test_a_parenthesised_title_that_wraps_a_status_label_withholds_eligibility(t
     packet = minimal_quick_packet(tmp_path)
     append(packet, "proof.md", "\n[ref]: https://example.com (Status: pass\n)\n")
     assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "undetermined"
+
+
+# --- Table body rows without a leading pipe -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "| Check | Status |\n| --- | --- |\nlocal | gap",
+        "| Check | Status |\n| --- | --- |\n| a | pass |\nlocal | gap",
+        "| Check | Status |\n| --- | --- |\n| a | pass |\nplain paragraph",
+    ],
+)
+def test_a_table_body_row_without_a_leading_pipe_withholds_eligibility(tmp_path, table):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{table}\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("table body row that does not start with a pipe" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("after", ["\n\nplain paragraph", "\n# Heading", "\n> quote", "\n- item", "\n```\nx\n```"])
+def test_a_table_that_ends_at_a_blank_line_or_a_new_block_is_not_flagged(tmp_path, after):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n| Check | Status |\n| --- | --- |\n| a | pass |{after}\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert not any("table body row" in reason for reason in eligibility["reasons"])

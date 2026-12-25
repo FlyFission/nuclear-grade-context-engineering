@@ -492,3 +492,34 @@ def test_llms_txt_links_resolve_and_stay_clean():
         assert (ROOT / target).exists(), f"llms.txt links to missing {target}"
     for unsafe in UNSAFE_RESIDUE:
         assert unsafe not in text, f"llms.txt contains {unsafe}"
+
+
+def test_accuracy_research_guards_stay_on_their_operating_surfaces():
+    """Each guard must reach the surface an agent reads, not only the doctrine page."""
+
+    def text(path: str) -> str:
+        return " ".join((ROOT / path).read_text(encoding="utf-8").split())
+
+    system = "docs/02-operating-system/"
+    expected = {
+        system + "evaluation-integrity.md": ("Candidate anchoring", "Commit before comparing"),
+        "agents/judge.md": ("**anchoring**", "before you open the observer's results"),
+        "skills/running-a-review-panel/SKILL.md": (
+            "Each seat records its own answer before opening any proposed one",
+        ),
+        "commands/ng-panel.md": ("seats answer before comparing",),
+        system + "context-packs.md": ("Deliverable form:", "how will it be checked?"),
+        "skills/briefing-an-agent/SKILL.md": ("State the deliverable form.",),
+        "commands/ng-context-pack.md": ("- deliverable form:",),
+        system + "context-window-discipline.md": ("Silent edit loss",),
+        "skills/verifying-final-artifacts/SKILL.md": (
+            "diff it against the version pinned before the first edit",
+        ),
+    }
+    for path, terms in expected.items():
+        for term in terms:
+            assert term in text(path), f"{path} lost: {term}"
+
+    source_map = text("docs/00-standards-foundation/source-map.md")
+    for arxiv_id in ("2607.05904", "2606.25139", "2604.15597"):
+        assert f"https://arxiv.org/abs/{arxiv_id}" in source_map

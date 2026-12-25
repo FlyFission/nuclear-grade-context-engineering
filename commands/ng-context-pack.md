@@ -26,6 +26,7 @@ Portable command prompt generated from `skills/briefing-an-agent/SKILL.md`. To c
 - The role: builder, reviewer, verifier, releaser, incident lead, or researcher.
 - The task / intended outcome, build method and ownership, frozen inspectable bar, bar custodian, evidence retention location / policy, current largest consequential gap, iteration bound, and fresh artifact to inspect when a targeted improvement cycle is activated.
 - The files affected, the allowed commands, the forbidden actions, the approval gates, and the evidence required.
+- The deliverable form: files and names, format, required fields and units, coverage, and how it will be checked.
 - `docs/02-operating-system/context-packs.md`.
 
 ## Prompt text
@@ -59,14 +60,16 @@ Inputs:
 - do-not-touch targets: <list>
 - approval gates: <list>
 - required evidence: <commands/links/reviews>
+- deliverable form: <files, format, fields/units, coverage, check>
 - effective instruction state: <files/rules observed at the latest model or action boundary, with scope, precedence, and load result; otherwise "not observed">
 
-Return a short context pack. Include the mode, the governing request's direct source or exact quote, the decision question, the goal, the work phase, the archetype the brief places the agent in and its characteristic drift, a risk summary, a basis summary, the evidence required, the effective instruction state and which source wins on conflict, the limits on what the agent may do, the claims it must not make, the open gaps, the last action completed, what has changed, the critical next action, and the next action. When the targeted improvement cycle is active, include every cycle input listed above, the integration owner, and the bounded non-pass terminal state; a fresh critic is not automatically independent and supplies no release authority. Treat summaries as context, not permission. Use a host load event or log when available; otherwise mark instruction state `not observed` rather than inferring it from file presence. If responsibility is changing hands rather than starting fresh, use the `handing-off-work` prompt instead.
+Return a short context pack. Include the mode, the governing request's direct source or exact quote, decision question, goal, work phase, the archetype the brief places the agent in and its characteristic drift, risk summary, basis summary, evidence required, deliverable form and its open points, the effective instruction state and which source wins on conflict, the limits on what the agent may do, forbidden claims, open gaps, the last action completed, what changed, the critical next action, and the next action. When the targeted improvement cycle is active, include every cycle input listed above, the integration owner, and the bounded non-pass terminal state; a fresh critic is not automatically independent and supplies no release authority. Treat summaries as context, not permission. Use a host load event or log when available; otherwise mark instruction state `not observed` rather than inferring it from file presence. If responsibility is changing hands rather than starting fresh, use the `handing-off-work` prompt instead.
 ```
 
 ## Verification
 
 - A reader can answer what they may do, what must stay true, what evidence is required, and when to stop.
+- A reader can say what will be handed over, in what form, and how it will be checked, or sees that point marked open.
 - An agent starting the work can tell what already happened and what changed, without reading the full chat history.
 - The context pack does not ask anyone to load the whole repo or all the standards without a reason.
 - Effective instructions come from a host event/log when available, or are marked `not observed` rather than guessed from file presence.

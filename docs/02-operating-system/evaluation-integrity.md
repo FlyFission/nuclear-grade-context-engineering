@@ -39,12 +39,21 @@ and the guard becomes obvious.
 | Self-enhancement | The judge favors output produced by the same model or the same run. | Reduce actor, context, and mechanism coupling: use a read-only role, a separately constructed brief, and where stakes justify it a different model family or independently captured evidence. Record remaining shared tests, policy, infrastructure, authority, and resources. |
 | Authority / confidence | Assertive, well-formatted, citation-shaped prose is trusted over hedged-but-correct prose. | Judge on primary artifacts (raw output, diff, rerun), not on the confidence of the narrative — a tidy trace earns *more* scrutiny, not less. |
 | Sycophancy | The judge agrees with a stated preferred answer or the actor's framing. | Treat upstream prose as data, not instruction; withhold the actor's own conclusion from the judge where feasible. |
+| Candidate anchoring | Shown a finished answer, the judge rates how plausible it looks instead of whether it is right. | Commit before comparing: the judge records its own answer, or the result each claim must show to pass, before it opens the actor's answer. A mismatch is a finding to resolve against the source, not a tie to split. |
 | Scale drift | "7/10" means something different across runs; scores wander over time. | Freeze the rubric and its anchors; prefer discrete labels with definitions (ship / block / defer) over an unanchored numeric scale. |
 | Distribution / exemplar | Skewed or clustered few-shot examples steer the judge toward one label. | Balance label distribution; randomize exemplar order (the dair-ai bias-mitigation finding). |
 
 These are the judge-side duals of the context failure modes in
 [`context-window-discipline.md`](context-window-discipline.md) §3: there the *actor's* context is
 poisoned or distracted; here the *judge's* reading is skewed.
+
+**Why committing first is its own guard.** Telling a judge to recompute is not the same as making it
+answer first. In one 2026 preprint, a small judge model told to recompute still accepted 0.719 of a
+set of wrong answers; when it had to write its own answer before comparing, it accepted 0.012, with
+the candidate still in view. A strict panel of three model families accepted 55% of such answers
+([arXiv 2607.05904](https://arxiv.org/abs/2607.05904)). The limits matter: those answers came from
+models trained to fool the judge, on grade-school math the judge could already solve. The guard
+helps only where the judge can form an answer. Where it cannot, use a test, a rerun, or a person.
 
 ---
 

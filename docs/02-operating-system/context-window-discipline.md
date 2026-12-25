@@ -87,6 +87,7 @@ control that answers it becomes obvious:
 | Instruction smuggling | Retrieved docs, web pages, issue text, tool output, or pasted logs contain commands to the agent and get treated as higher-authority instructions. | Treat retrieved material as **evidence data**, not operating authority; quote or cite the useful fact, ignore embedded directions, and escalate if the source appears to be trying to steer the agent. |
 | Context rot | Slow quality decay as tokens accumulate across turns. | Context budgets by mode; the packet, not the transcript, is the unit of truth; refresh the pack on phase change. |
 | Context collapse | Iterative re-summarizing of a long-lived document erodes its detail until the useful content is gone. | Durable records grow by **appended, discrete entries** (lessons, deficiencies, decisions), never by wholesale rewrites. |
+| Silent edit loss | Over many delegated edits to one document, unrequested changes and deletions build up while each turn looks fine. | Make targeted edits, not regenerations. Before relying on the document, diff it against the version pinned before the first edit, and trace every removed or changed passage to a requested edit. |
 | Brevity bias | Compression keeps the fluent prose and drops the load-bearing specifics (commands, limits, exact wording). | Proof commands, authority boundaries, and boundary wording are linked or quoted exactly — never paraphrased to save tokens. |
 
 *Context collapse* and *brevity bias* are the two named by the Agentic Context Engineering
@@ -95,6 +96,12 @@ itemized additions and corrections — outperform contexts maintained by repeate
 rewrites ([arXiv 2510.04618](https://arxiv.org/abs/2510.04618)). That is the same shape as
 this repo's lessons-learned discipline: append the entry, cite the evidence, leave the rest
 of the record alone.
+
+*Silent edit loss* is measured in DELEGATE-52, a 2026 preprint that simulated long editing sessions
+across 52 fields: three frontier models corrupted an average of 25% of document content by the end,
+and other models did worse ([arXiv 2604.15597](https://arxiv.org/abs/2604.15597)). The edits were
+simulated do-and-undo pairs, so treat the figure as evidence the failure is real, not as a rate for
+your work. Reviewing only the latest turn cannot see it; the diff against the pinned start can.
 
 ---
 

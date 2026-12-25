@@ -50,14 +50,14 @@ Do this:
 - Under the caller lock, run `python tools/ng.py validate <packet> --before-review`, then atomically reserve `in_flight` before launch per `templates/review-run/`.
 - Freeze one packet; redact it, record its digest, partition rather than truncate.
 - Per seat, name the axis it varies; count distinct axes and model families separately from seat count; Nuclear / Tier 0 also names the three independence axes plus rung-4 CI and human backstops.
-- Run the first pass independently, withholding the actor's own conclusion; where stakes call for it, add an anonymized challenge round attacking the strongest claims.
+- Run the first pass independently, withholding the actor's own conclusion; seats answer before comparing; if warranted, add an anonymized challenge round attacking the strongest claims.
 - Record every dropped, timed-out, truncated, or invalid seat as panel health.
 - Synthesize by evidence, not by vote; keep the strongest opposing case; give each material finding a falsification test.
 - Verify every actionable finding against live source or tests in this session; mark each verified, rejected, or unresolved.
 
-Return the disposition first, then verified blockers, non-blockers, dissent, panel health, and next checks, plus any escalation trigger that fired. For a trust-bearing verdict, return the custody roles and five-axis coupling profile, and where it fell short of that minimum.
+Return disposition first, then verified blockers, non-blockers, dissent, panel health, next checks, and any escalation trigger that fired. For a trust-bearing verdict, return the custody roles and five-axis coupling profile, and where it fell short of that minimum.
 
-Do not resolve a split high-consequence panel by majority, report unverified findings as recommendations, or edit reviewed code merely because the panel recommended it. Do not imply formal assurance, compliance, certification, safety, security, or regulatory adequacy.
+Do not resolve a split high-consequence panel by majority, report unverified findings as recommendations, or edit code just because the panel said so. Do not imply formal assurance, compliance, certification, safety, security, or regulatory adequacy.
 ```
 
 ## Verification

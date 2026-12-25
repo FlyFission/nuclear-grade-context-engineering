@@ -77,6 +77,7 @@ Risk summary: <top risks and escalation triggers>
 Basis summary: <what must remain true>
 Critical next action: <action, likely error, control>
 Required evidence: <commands, reviews, evals, links>
+Deliverable form: <files and names, format, required fields and units, coverage, and how it will be checked; mark what the request leaves open>
 Approval gates: <who/what must approve before next step>
 Effective instruction state: <files/rules observed at the latest model or action boundary, with scope, precedence, and load result; otherwise "not observed" -- do not infer loading from file presence>
 Source-lineage excerpts: <only the relevant source-map/crosswalk links>
@@ -165,6 +166,14 @@ A context pack is ready when a competent human or AI agent can answer:
 8. Which standing agent instructions were observed in force (or were not observable), and do any conflict with this pack?
 9. What critical action needs self-checking or turnover?
 10. What direct source grants the authority stated in this pack?
+11. What exactly do I hand over, in what form, and how will it be checked?
+
+Question 11 is there because sound work in an uncheckable form still fails. In one building-engineering
+benchmark, the grader put 101 of 120 failed runs on contributors' first requests down to unclear
+requirements, such as one combined file where seven daily files were needed
+([Buildrix, arXiv 2606.25139](https://arxiv.org/abs/2606.25139), section 5.3). That is a small
+benchmark, and its first-request runs also used an earlier harness, so read it as a named failure
+to prevent, not a promised gain.
 
 Archive or refresh a context pack when it goes stale, when the mode changes, or when the packet's risk or evidence state changes.
 

@@ -8,6 +8,10 @@ These entries record public-facing changes. They do not claim the project is a m
 
 ### Added
 
+- Three guards drawn from 2026 preprints, each worded with its limits (record `accuracy-research-guards`). None has been shown to improve results in this repo:
+  - Commit before comparing: a judge or panel seat records its own answer before it opens a proposed one.
+  - Deliverable form: a context pack says what is handed over, in what form, and how it will be checked, and marks what the request leaves open.
+  - Silent edit loss: a document an agent edited over several turns is diffed against the version pinned before the first edit.
 - The catch-rate benchmark is registered in `evals/catch-rate/` (phase 6a of the lean-core plan): a protocol frozen by digest, 20 trap tasks across permissions, dependencies, CI, and prompts, 15 hidden-check tasks, a code-only scorer, and a runner for three arms (nothing appended, Ponytail's prompt, this repo's `AGENTS.md` and skills). No counted run exists yet, so the report gives no rate.
 - `llms.txt`: a short index for agents, with a test that every link resolves.
 - ROADMAP v0.2: write-back safety as a precondition for the memory store, and an opt-in command to draft OPEX records from agent transcripts for a person to accept. Idea source: Headroom (Apache-2.0).

@@ -38,6 +38,7 @@ A good brief is how you supply competence and clarity so the agent can decide we
 - The role: builder, reviewer, verifier, releaser, incident lead, or researcher.
 - The task / intended outcome, build method and ownership, frozen inspectable bar, bar custodian, evidence retention location / policy, current largest consequential gap, iteration bound, and fresh artifact to inspect when a targeted improvement cycle is activated.
 - The files affected, the allowed commands, the forbidden actions, the approval gates, and the evidence required.
+- The deliverable form: files and names, format, required fields and units, coverage, and how it will be checked.
 - `docs/02-operating-system/context-packs.md`.
 
 ## Process
@@ -47,8 +48,9 @@ A good brief is how you supply competence and clarity so the agent can decide we
 3. State the last action that finished, what conditions changed, the most important next action, the likely mistake, and how to guard against it. If a targeted improvement cycle is active, name the current largest consequential gap the action closes, the frozen inspectable bar and its custodian, the evidence retention location / policy, the iteration bound, and the fresh artifact the critic must inspect. The builder may propose a variance but cannot silently change the bar, critic scope, evidence retention, or stop rule.
 4. State the current phase: explore, candidate, audit, or accept, and name the **archetype** the brief puts the agent in. A briefing verb chooses a posture whether or not you say so -- "clean this up" is Sweeper, whose characteristic drift is deletion without a baseline; "make it work" is Builder, whose drift is volume outrunning review. Naming it puts the drift on the record before the agent starts. See `docs/02-operating-system/archetype-lens.md`.
 5. State the agent's power over files, commands, the network, credentials, approvals, and the release.
-6. State the claims that are off limits, the targets not to touch, and when to stop.
-7. Link the context pack back to the record and the mode rules that apply.
+6. State the deliverable form. List what the governing request leaves open instead of filling it in silently: ask the requester when a wrong guess would make the result uncheckable; otherwise state the assumption in the brief.
+7. State the claims that are off limits, the targets not to touch, and when to stop.
+8. Link the context pack back to the record and the mode rules that apply.
 
 ## Outputs
 
@@ -61,6 +63,7 @@ A good brief is how you supply competence and clarity so the agent can decide we
 ## Verification
 
 - A reader can answer what they may do, what must stay true, what evidence is required, and when to stop.
+- A reader can say what will be handed over, in what form, and how it will be checked, or sees that point marked open.
 - An agent starting the work can tell what already happened and what changed, without reading the full chat history.
 - The context pack does not ask anyone to load the whole repo or all the standards without a reason.
 - Effective instructions come from a host event/log when available, or are marked `not observed` rather than guessed from file presence.
@@ -81,6 +84,7 @@ A good brief is how you supply competence and clarity so the agent can decide we
 
 - No list of actions that are off limits.
 - No list of allowed files or commands.
+- The evidence is named but the form of the deliverable is not, so good work can arrive in a form no one can check.
 - No record of the last action that finished, when this brief follows earlier work in the same task.
 - The source lineage is pasted in whole instead of linked.
 

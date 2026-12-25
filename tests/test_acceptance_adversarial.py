@@ -1473,3 +1473,37 @@ def test_a_status_label_that_markup_spells_withholds_eligibility(tmp_path, label
     eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
     assert eligibility["state"] == "undetermined"
     assert any("exists only once markup is rendered" in reason for reason in eligibility["reasons"])
+
+
+# --- Elements a page may not show ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        '<div hidden>\n{}\n</div>',
+        '<div style="display:none">\n{}\n</div>',
+        '<div aria-hidden="true">\n{}\n</div>',
+        "<template>\n{}\n</template>",
+        "<noscript>\n{}\n</noscript>",
+        "<dialog>\n{}\n</dialog>",
+    ],
+)
+def test_evidence_inside_an_element_a_page_may_not_show_cannot_grant_eligibility(tmp_path, block):
+    quick = minimal_quick_packet(tmp_path / "q")
+    proof = quick / "proof.md"
+    proof.write_text(proof.read_text(encoding="utf-8").replace("Status: pass", "Status: unknown") + "\n" + block.format("Status: pass") + "\n", encoding="utf-8")
+    assert receipt_for(quick)["acceptance"]["release_eligibility"]["state"] == "undetermined"
+    standard = minimal_standard_packet(tmp_path / "s")
+    declare(standard, "| C-002 | Critical | Test |")
+    append(standard, "verification.md", "\n" + block.format("| C-002 | pass | hidden |") + "\n")
+    eligibility = receipt_for(standard)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] in ("blocked", "undetermined")
+    assert eligibility["state"] != "open_to_decision"
+
+
+def test_an_ordinary_html_container_is_not_flagged(tmp_path):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", '\n<div class="note">\nStatus: gap\n</div>\n')
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert not any("may not show" in reason for reason in eligibility["reasons"])

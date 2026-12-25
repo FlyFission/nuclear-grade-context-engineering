@@ -1538,3 +1538,23 @@ def test_an_indented_fence_after_a_list_item_may_belong_to_it_and_is_flagged(tmp
     eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
     assert eligibility["state"] in ("blocked", "undetermined")
     assert eligibility["state"] != "open_to_decision"
+
+
+# --- A column header that markup spells ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("header", ["Stat&#117;s", "Sta<b>t</b>us", "Res&#117;lt", "Outc&#111;me"])
+def test_a_table_header_that_markup_spells_withholds_eligibility(tmp_path, header):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n| Check | {header} |\n|---|---|\n| local | gap |\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("names a status column" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("header", ["Status", "Check", "St&amp;tus", "a &lt; b"])
+def test_an_ordinary_or_non_status_table_header_is_not_flagged_as_spelled(tmp_path, header):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n| Check | {header} |\n|---|---|\n| local | pass |\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert not any("names a status column" in reason for reason in eligibility["reasons"])

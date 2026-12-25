@@ -264,6 +264,7 @@ _TABLE_DELIMITER = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:[-+*][ \t]+)?\|?[ \t]*:?-{
 _BLOCK_START = re.compile(r"^(?:[ \t]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]|[ \t]{0,3}[>#]|[ \t]{0,3}(?:`{3,}|~{3,})|[ \t]{0,3}<!--)")
 
 
+_COLUMN_WORD = re.compile(r"status|result|outcome", re.IGNORECASE)
 _TAG = re.compile(r"</?[A-Za-z][^<>]*>")
 _IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
@@ -282,8 +283,12 @@ def _hidden_cell_status(line: str) -> bool:
     if not line.lstrip().startswith("|"):
         return False
     for cell in line.strip().strip("|").split("|"):
-        rendered = _cell_status(_rendered_cell(cell))
+        text = _rendered_cell(cell)
+        rendered = _cell_status(text)
         if rendered is not None and rendered != _cell_status(cell):
+            return True
+        # A column header that markup spells ("Stat&#117;s") changes which column the counters read.
+        if _COLUMN_WORD.search(text) and not _COLUMN_WORD.search(cell):
             return True
     return False
 
@@ -412,7 +417,7 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
         if any(_MARKUP.search(outside_code[: label.end() + 16]) for label in _STATUS_LABEL_WORD.finditer(outside_code)):
             notes.append("a status label next to markup the reader does not interpret (entities, inline tags, images, links, escapes)")
         if _hidden_cell_status(visible):
-            notes.append("a table cell that reads as a status only once markup is rendered (character references, inline tags, images, links, escapes)")
+            notes.append("a table cell that reads as a status, or names a status column, only once markup is rendered (character references, inline tags, images, links, escapes)")
         if not raw_html:
             visible = _blank_example_spans(visible)
         elif any(_STATUS_LABEL.match(span.group(2)) for span in _INLINE_CODE.finditer(visible)):

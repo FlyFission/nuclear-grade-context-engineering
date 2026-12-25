@@ -988,7 +988,8 @@ RENDERED_CORPUS = [
     ("- [x] Status: pass\n", ["pass"]),
     ("[Status: pass](http://x)\n", ["pass"]),
 ]
-_STATUS_LINE = re.compile(r"Status[*_]*:[*_]*\s*[*_]*\s*([a-z]+)", re.IGNORECASE)
+# Line-bound: a value on the next line is a soft-wrapped declaration, which the reader reports instead of reading.
+_STATUS_LINE = re.compile(r"Status[*_]*:[*_]*[ \t]*[*_]*[ \t]*([a-z]+)", re.IGNORECASE)
 
 
 @pytest.mark.parametrize(("document", "rendered"), RENDERED_CORPUS)
@@ -1012,6 +1013,7 @@ _FUZZ_LINES = [
     "STATUS: gap", "Status:  gap", "<details>", "</details>", "<style>", "</style>", "<textarea>", "</textarea>",
     "<?pi", "?>", "<?pi Status: gap ?>", "<!DOCTYPE x", "<![CDATA[", "]]>", "<!X Status: pass>",
     "\\`Status: gap\\`", "- \\`Status: fail\\`", "\\\\`Status: gap`", "a \\` b",
+    "Status:", "gap", "**gap**", "Status: pass;", "Status: pass and", "Stat&#117;s: gap", "Sta<b>t</b>us: gap", "Stat<i></i>us: fail",
 ]
 
 
@@ -1439,3 +1441,35 @@ def test_a_real_code_span_is_still_an_example_after_the_escape_rule(tmp_path):
     packet = minimal_quick_packet(tmp_path)
     append(packet, "proof.md", "\nExample syntax: `Status: gap`.\n")
     assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "open_to_decision"
+
+
+# --- A declaration wrapped onto the next line, and a label that markup spells ------------------------
+
+
+@pytest.mark.parametrize(
+    "tail",
+    ["Status:\ngap", "Status:\n  gap", "Status: pass;\ngap", "Status: pass and\ngap", "**Status:**\n**gap**"],
+)
+def test_a_status_value_that_continues_onto_the_next_line_withholds_eligibility(tmp_path, tail):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{tail}\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("continues onto the next line" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("tail", ["Status:\n\ngap", "Status:\n- item", "Status: gap\nmore text", "Status: pass\nplain prose"])
+def test_a_label_not_followed_by_a_continuation_is_not_flagged_as_wrapped(tmp_path, tail):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{tail}\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert not any("continues onto the next line" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("label", ["Stat&#117;s", "Sta<b>t</b>us", "Stat<i></i>us", "St&#97;tus"])
+def test_a_status_label_that_markup_spells_withholds_eligibility(tmp_path, label):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{label}: gap\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("exists only once markup is rendered" in reason for reason in eligibility["reasons"])

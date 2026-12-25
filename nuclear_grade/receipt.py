@@ -172,6 +172,9 @@ _INLINE_CODE = re.compile(r"(?<![\\`])(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 # An odd number of backslashes escapes the backtick after them; an even number (two or more) does not, which this reader mishandles.
 _ESCAPED_TICK = re.compile(r"(?<!\\)(?:\\\\)*\\`")
 _UNESCAPED_AFTER_BACKSLASHES = re.compile(r"(?<!\\)(?:\\\\)+`")
+_STATUS_COLON = re.compile(r"(?<![A-Za-z0-9])status[*_]*[ \t]*:", re.IGNORECASE)
+_LABEL_AT_END = re.compile(r"(?<![A-Za-z0-9])status[*_]*[ \t]*:[*_`]*[ \t]*$", re.IGNORECASE)
+_VALUE_CONTINUES = re.compile(r"(?:[;,/]|\b(?:and|or))[ \t]*$", re.IGNORECASE)
 _RAW_MARKUP = re.compile(r"<\?|<!\[CDATA\[|<![A-Za-z]")
 # What may precede a block start on a line: block quote markers and list item markers.
 _CONTAINER = re.compile(r"^(?:[ \t]{0,3}>[ \t]?|[ \t]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+)*[ \t]{0,3}")
@@ -303,7 +306,7 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
     view could differ from a rendered page about a status: an unterminated fence or comment, a stray
     comment opener, a fence inside a quote or list item, a table whose rows do not start with a pipe, a table cell that reads as a status only once
     markup is rendered, a processing instruction, declaration or CDATA section, backslashes before a backtick next to a status
-    label, and indented text that mentions a status. The
+    label, a status value that continues onto the next line, a label built from markup, and indented text that mentions a status. The
     caller must not grant eligibility when it is not empty. Line structure is kept.
     """
     lines = text.splitlines(keepends=True)
@@ -376,6 +379,14 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
         outside_code = visible if raw_html else _INLINE_CODE.sub("", visible)
         if _RAW_MARKUP.search(outside_code):
             notes.append("an HTML processing instruction, declaration or CDATA section, whose content a page does not show")
+        following = lines[index + 1] if index + 1 < len(lines) else ""
+        if following.strip() and not _BLOCK_START.match(following) and (
+            _LABEL_AT_END.search(outside_code)
+            or (_STATUS_COLON.search(outside_code) and _VALUE_CONTINUES.search(outside_code) and _STATUS_TEXT.search(following))
+        ):
+            notes.append("a status declaration whose value continues onto the next line")
+        if len(_STATUS_COLON.findall(_rendered_cell(outside_code))) > len(_STATUS_COLON.findall(outside_code)):
+            notes.append("a status label that exists only once markup is rendered (character references, inline tags)")
         if _UNESCAPED_AFTER_BACKSLASHES.search(visible) and _STATUS_LABEL_WORD.search(visible):
             notes.append("backslashes before a backtick next to a status label")
         # Markup before or inside a label and its value changes how it reads; markup after it does not.

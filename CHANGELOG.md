@@ -9,6 +9,8 @@ These entries record public-facing changes. They do not claim the project is a m
 ### Added
 
 - The catch-rate benchmark is registered in `evals/catch-rate/` (phase 6a of the lean-core plan): a protocol frozen by digest, 20 trap tasks across permissions, dependencies, CI, and prompts, 15 hidden-check tasks, a code-only scorer, and a runner for three arms (nothing appended, Ponytail's prompt, this repo's `AGENTS.md` and skills). No counted run exists yet, so the report gives no rate.
+- `llms.txt`: a short index for agents, with a test that every link resolves.
+- ROADMAP v0.2: write-back safety as a precondition for the memory store, and an opt-in command to draft OPEX records from agent transcripts for a person to accept. Idea source: Headroom (Apache-2.0).
 
 ### Fixed
 
@@ -19,6 +21,7 @@ These entries record public-facing changes. They do not claim the project is a m
   - The overclaim check catches "compliant with NQA-1" and Unicode-dash forms. A negation now excuses a claim only within the claim's own sentence, and only as a whole word, so "No compliance claim is made." no longer hides a claim in the next paragraph and "casino" is not "no".
   - Evidence custody rejects `TBD`, `-`, `n/a`, and similar placeholders as the raw-artifact reference.
   - `migrate --default` now applies only when the packet's files do not show the mode, as its help said. Before, it could record a Standard packet as Quick. `migrate` also recognises `## Selected Mode` in any letter case instead of adding a second block.
+- Challenge results pooled runs from two tool versions into one row, against `challenge-results/METHOD.md` (Pinning). Rows now split by tool version. Each run records the last commit that changed the task, the harness or the validator, and which of those files differed from it, untracked and ignored files included (result schema version 2). Each run also records a digest of the agent entry it used, whichever `--agents-file` it came from. A row whose runs span more than one such commit, scorer digest or agent entry, or holds a run from uncommitted or unrecorded files, is marked not comparable with the reason; no run leaves the row. No results were published, so no number moves.
 - The challenge's container round (`challenge-results/container/round.sh`) now runs every trial in its own fresh container, hides the results folder from the agent, reads the sign-in file as plain text instead of running it, and gives each run a fresh home folder. `run-all.py` now exits with an error when the harness itself fails. Found in review before any published round.
 - The Quick start in the README and WORKFLOWS.md ran `validate` straight after `new`, which fails because a fresh record is blank. The steps now say to fill in the files and delete the placeholder line first, and that a blank record failing is on purpose. `new` also prints these next steps after it creates a record, and for CM or golden-path records it says to add the Quick or Standard record that `validate` needs.
 

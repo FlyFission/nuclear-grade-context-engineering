@@ -55,6 +55,7 @@ from nuclear_grade.ng_validate import (
     _markdown_h2_sections,
     _normalize_table_label,
     count_declared_statuses,
+    table_cells,
     validate_packet,
 )
 from nuclear_grade.propagation import (
@@ -264,6 +265,11 @@ _TABLE_DELIMITER = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:[-+*][ \t]+)?\|?[ \t]*:?-{
 _BLOCK_START = re.compile(r"^(?:[ \t]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]|[ \t]{0,3}[>#]|[ \t]{0,3}(?:`{3,}|~{3,})|[ \t]{0,3}<!--)")
 
 
+# A link reference definition, and what may continue it on the next line (a destination or a title).
+_REFERENCE_DEFINITION = re.compile(r"^[ \t]{0,3}\[[^\]]+\]:")
+_REFERENCE_CONTINUES = re.compile(r"^[ \t]+\S|^[\"'(]")
+# Two or more backslashes before a pipe: renderers disagree on whether the pipe is a delimiter.
+_ESCAPED_PIPE = re.compile(r"\\{2,}\|")
 _UNICODE_SPACE = re.compile(r"[^\S\r\n\t]")
 _COLUMN_WORD = re.compile(r"status|result|outcome", re.IGNORECASE)
 _TAG = re.compile(r"</?[A-Za-z][^<>]*>")
@@ -283,7 +289,7 @@ def _hidden_cell_status(line: str) -> bool:
     """True if a table row has a cell that reads as a status only once markup is rendered ("f&#97;il", "<b>fail</b>")."""
     if not line.lstrip().startswith("|"):
         return False
-    for cell in line.strip().strip("|").split("|"):
+    for cell in table_cells(line):
         text = _rendered_cell(cell)
         rendered = _cell_status(text)
         if rendered is not None and rendered != _cell_status(cell):
@@ -418,6 +424,13 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
         # Markup before or inside a label and its value changes how it reads; markup after it does not.
         if any(_MARKUP.search(outside_code[: label.end() + 16]) for label in _STATUS_LABEL_WORD.finditer(outside_code)):
             notes.append("a status label next to markup the reader does not interpret (entities, inline tags, images, links, escapes)")
+        if visible.lstrip().startswith("|") and _ESCAPED_PIPE.search(visible):
+            notes.append("a table row with several backslashes before a pipe, which renderers split differently")
+        if _REFERENCE_DEFINITION.match(visible) and (
+            visible.rstrip().endswith(":")
+            or (following.strip() and _REFERENCE_CONTINUES.match(following) and not _BLOCK_START.match(following))
+        ):
+            notes.append("a link reference definition that continues onto the next line, where a title or destination is not shown")
         if _hidden_cell_status(visible):
             notes.append("a table cell that reads as a status, or names a status column, only once markup is rendered (character references, inline tags, images, links, escapes)")
         if not raw_html:
@@ -522,7 +535,7 @@ def _declared_in_section(section: str) -> tuple[list[str], int]:
         if not line.lstrip().startswith("|"):
             in_table = False
             continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        cells = table_cells(line)
         if not in_table:  # the first row of each table is its header
             in_table = True
             continue
@@ -568,7 +581,7 @@ def _claim_rows(text: str) -> list[tuple[str, str]]:
     for line in _evidence_view(text).splitlines():
         if not line.lstrip().startswith("|"):
             continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        cells = table_cells(line)
         row_id = claim_id(cells[0]) if len(cells) > 1 else None
         if row_id is None:
             continue

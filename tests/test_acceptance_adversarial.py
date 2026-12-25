@@ -1571,3 +1571,53 @@ def test_a_status_declaration_separated_by_a_unicode_space_is_counted(tmp_path, 
     acceptance = receipt_for(packet)["acceptance"]
     assert acceptance["release_eligibility"]["state"] == "blocked"
     assert acceptance["evidence_status"]["open_items"] >= 1
+
+
+# --- Escaped pipes and multi-line reference definitions ---------------------------------------------------
+
+
+@pytest.mark.parametrize("cell", [r"local \| note", r"`a \| b`", r"x \| y \| z"])
+def test_an_escaped_pipe_stays_inside_its_cell_so_the_status_column_is_read(tmp_path, cell):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n| Check | Status |\n|---|---|\n| {cell} | gap |\n")
+    acceptance = receipt_for(packet)["acceptance"]
+    assert acceptance["release_eligibility"]["state"] == "blocked"
+    assert acceptance["evidence_status"]["open_items"] >= 1
+
+
+def test_several_backslashes_before_a_pipe_withhold_eligibility(tmp_path):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", "\n| Check | Status |\n|---|---|\n| a \\\\| b | c |\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("several backslashes before a pipe" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize(
+    "definition",
+    [
+        '[ref]: https://example.com\n  "Status: pass"',
+        '[ref]: https://example.com\n"Status: pass"',
+        "[ref]:\n  https://example.com",
+    ],
+)
+def test_a_reference_definition_that_continues_onto_the_next_line_withholds_eligibility(tmp_path, definition):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{definition}\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("link reference definition that continues" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("tail", ["[ref]: https://example.com\n\nplain text", "[ref]: https://example.com\nplain text", '[ref]: https://example.com "t"'])
+def test_an_ordinary_reference_definition_is_not_flagged(tmp_path, tail):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{tail}\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert not any("link reference definition" in reason for reason in eligibility["reasons"])
+
+
+def test_a_parenthesised_title_that_wraps_a_status_label_withholds_eligibility(tmp_path):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", "\n[ref]: https://example.com (Status: pass\n)\n")
+    assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "undetermined"

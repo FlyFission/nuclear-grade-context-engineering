@@ -19,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from nuclear_grade.receipt import OPEN_STATUSES, _effective_mode, _status_counts, count_declared_statuses
+from nuclear_grade.receipt import OPEN_STATUSES, _effective_mode, _status_counts, visible_status_counts
 
 LABEL = "evidence records"
 
@@ -59,7 +59,7 @@ def _record_open_items(packet: Path, evidence_counts: dict[str, int]) -> int:
 
     most = sum(evidence_counts[status] for status in OPEN_STATUSES)
     for md_file in sorted(packet.glob("*.md")):
-        counts = count_declared_statuses(md_file.read_text(encoding="utf-8"))
+        counts = visible_status_counts(md_file.read_text(encoding="utf-8"))
         most = max(most, sum(counts[status] for status in OPEN_STATUSES))
     return most
 

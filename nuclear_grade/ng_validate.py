@@ -1234,8 +1234,21 @@ def _markdown_tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
     return tables
 
 
+_UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
+
+
+def table_cells(line: str) -> list[str]:
+    """The cells of a pipe-table row. A pipe after a backslash is cell content, not a delimiter."""
+    body = line.strip()
+    if body.startswith("|"):
+        body = body[1:]
+    if body.endswith("|") and not body.endswith("\\|"):
+        body = body[:-1]
+    return [cell.strip() for cell in _UNESCAPED_PIPE.split(body)]
+
+
 def _table_cells(line: str) -> list[str]:
-    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+    return table_cells(line)
 
 
 def _is_table_separator(line: str) -> bool:
@@ -1560,7 +1573,8 @@ _STATUS_TOKEN = re.compile(
     r"(?<!\bno )(?<!\bnot )\b(not applicable|pass|fail|gap|deferred|planned)\b", re.IGNORECASE
 )
 _STATUS_DECLARATION = re.compile(
-    r"\bstatus\**[ \t]*:\**[ \t]*(?P<value>`?(not applicable|pass|fail|gap|deferred|planned)\b[^\n]*)",
+    r"(?<![A-Za-z0-9])status[*_]*[ \t]*:[*_]*[ \t]*"
+    r"(?P<value>[`*_]*(not applicable|pass|fail|gap|deferred|planned)\b(?:(?!(?<![A-Za-z0-9])status[*_]*[ \t]*:)[^\n])*)",
     re.IGNORECASE,
 )
 # Parenthetical notes explain a status ("not applicable (no release planned)"); they declare none.
@@ -1587,8 +1601,10 @@ def count_declared_statuses(text: str) -> dict[str, int]:
     """Count statuses declared in Status/Result/Outcome table cells and `Status:` lines.
 
     Status words in free prose are not declarations. `ng validate`, the receipt and
-    `ng badge` all read statuses through this one function, so they cannot disagree
-    about whether a file declares any.
+    `ng badge` all count statuses through this one function. The receipt and the badge
+    first blank fenced examples and HTML comments (`receipt.visible_status_counts`);
+    `ng validate` does not, so it can accept a file whose only status is an example,
+    and the receipt then reads that record as `undetermined`, never as eligible.
     """
 
     counts = dict.fromkeys(EVIDENCE_STATUSES, 0)

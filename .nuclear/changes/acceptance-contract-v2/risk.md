@@ -11,7 +11,7 @@
 
 - **Objective:** make it hard to read a structurally valid record as permission to ship, and test that claim by attacking the acceptance path.
 - **Success criterion:** each attack in the fixture suite produces its own named result; each fixture fails when its control is weakened; the 82 earlier records still validate; default exit codes are unchanged.
-- **Non-goals:** no change to what makes a record structurally valid; propagation is not added to `validate_packet`; no scope interlock or hook change; no signed attestations; no decision custody; no published challenge results; no dependency model; no default flip of any strict flag.
+- **Non-goals:** no change to what makes a record structurally valid, except that the merge of main on 2026-12-25 lets it accept an emphasized `Status:` line (see `plan.md`); propagation is not added to `validate_packet`; no scope interlock or hook change; no signed attestations; no decision custody; no published challenge results; no dependency model; no default flip of any strict flag.
 
 ## Questioning-attitude summary
 
@@ -24,6 +24,7 @@
 | Item | Change |
 |---|---|
 | `nuclear_grade/receipt.py` | acceptance block, `verify_receipt`, `read_acceptance`, schema version 2 |
+| `nuclear_grade/ng_validate.py`, `nuclear_grade/badge.py` | merge with main: wider `Status:` pattern in the shared counter; the badge counts through the evidence view |
 | `nuclear_grade/propagation.py` | suffix-letter claim ids; public `claim_id`; docstring states advisory status |
 | `nuclear_grade/cli.py` | `--require-eligible`, `--verify-receipt`, `--expect-commit`; `Acceptance:` line in text output |
 | `nuclear_grade/mcp_server.py` | `validate_change_record` appends the `Acceptance:` line |
@@ -67,7 +68,7 @@
 
 ## Scope
 
-- Paths covered by this record: `nuclear_grade/receipt.py`, `nuclear_grade/propagation.py`, `nuclear_grade/cli.py`, `nuclear_grade/mcp_server.py`, `.nuclear/consequence-policy.json`, `tests/test_acceptance_adversarial.py`, `docs/05-reference/cli-reference.md`, `docs/02-operating-system/validators.md`, `CHANGELOG.md`, `.nuclear/badge.json`.
+- Paths covered by this record: `nuclear_grade/receipt.py`, `nuclear_grade/ng_validate.py`, `nuclear_grade/badge.py`, `nuclear_grade/propagation.py`, `nuclear_grade/cli.py`, `nuclear_grade/mcp_server.py`, `.nuclear/consequence-policy.json`, `tests/test_acceptance_adversarial.py`, `docs/05-reference/cli-reference.md`, `docs/02-operating-system/validators.md`, `CHANGELOG.md`, `.nuclear/badge.json`.
 
 ## Required links
 

@@ -52,6 +52,7 @@ from nuclear_grade.ng_validate import (
     ValidationResult,
     _declared_mode,
     _detect_mode,
+    _is_table_separator,
     _markdown_h2_sections,
     _normalize_table_label,
     count_declared_statuses,
@@ -262,6 +263,8 @@ def _html_block_hides_markdown(lines: list[str], index: int) -> bool:
 _STATUS_TEXT = re.compile(r"\b(?:not applicable|pass|fail|gap|deferred|planned)\b", re.IGNORECASE)
 # A pipe-table delimiter row ("--- | ---", "|:--|--:|"). The table readers take only rows that start with a pipe.
 _TABLE_DELIMITER = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:[-+*][ \t]+)?\|?[ \t]*:?-{2,}:?[ \t]*(?:\|[ \t]*:?-{2,}:?[ \t]*)+\|?[ \t]*$")
+# Any row GFM takes as a table delimiter, with one hyphen or more per cell; the table readers need three.
+_GFM_DELIMITER = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:[-+*][ \t]+)?\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$")
 _BLOCK_START = re.compile(r"^(?:[ \t]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]|[ \t]{0,3}[>#]|[ \t]{0,3}(?:`{3,}|~{3,})|[ \t]{0,3}<!--)")
 
 
@@ -403,11 +406,19 @@ def _scan_evidence(text: str) -> tuple[str, list[str]]:
         visible, inline_comment, stray = _blank_inline_comments(body, lines, index)
         if stray:
             notes.append("an HTML comment that is not closed on the line where it opens")
+        header_has_pipe = index > 0 and "|" in lines[index - 1]
+        gfm_delimiter = bool(_GFM_DELIMITER.match(visible) and header_has_pipe)
         piped_delimiter = bool(
-            _TABLE_DELIMITER.match(visible) and visible.lstrip().startswith("|") and index > 0 and lines[index - 1].lstrip().startswith("|")
+            gfm_delimiter
+            and visible.lstrip().startswith("|")
+            and lines[index - 1].lstrip().startswith("|")
+            and _is_table_separator(visible.strip())
         )
-        if _TABLE_DELIMITER.match(visible) and not piped_delimiter:
-            notes.append("a table that does not start each row with a pipe, or sits inside a quote or list item")
+        if (_TABLE_DELIMITER.match(visible) or gfm_delimiter) and not piped_delimiter:
+            notes.append(
+                "a table the status counter cannot parse (a row that does not start with a pipe, a cell with fewer than three hyphens, "
+                "or a table inside a quote or list item)"
+            )
         if table_body and not piped_delimiter:
             if not visible.strip() or _BLOCK_START.match(visible):
                 table_body = False

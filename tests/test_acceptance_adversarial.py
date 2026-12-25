@@ -1061,6 +1061,65 @@ def test_the_reader_never_silently_disagrees_with_a_commonmark_renderer():
     assert not silent, silent[:3]
 
 
+_TABLE_HEADS = [
+    "Check | Status", "| Check | Status |", "|Check|Status|", "Check | Status |", "| Check | Status", "| Status |", "Status",
+    "| Status | Check |", "Check | Result | Status", "| A | B | Status |", "| Check | Stat&#117;s |",
+]
+_TABLE_DELIMITERS = [
+    "| --- | --- |", "|---|---|", "--- | ---", "| -- | -- |", "| - | - |", "|:--|--:|", "| :---: | --- |", "---|---|---",
+    "| --- |", "---", "| ---- | --- | --- |", " | --- | --- | ",
+]
+_TABLE_CELLS = [
+    "f&#97;il", "<b>gap</b>", "`a | b`", "pass\\", "\\| gap", "gap \\| pass", "gap", "pass", "fail", "local", "x", "deferred",
+    "`gap`", "**gap**", "a \\| b", "planned", "not applicable",
+]
+_TABLE_ROW_STYLES = ["| {} |", "{}", "| {}", "{} |", " | {} | ", "> | {} |", "- | {} |", "  | {} |", "    | {} |", "\t| {} |"]
+_TABLE_STATUS = re.compile(r"\b(not applicable|pass|fail|gap|deferred|planned)\b", re.IGNORECASE)
+
+
+def _table_oracle(renderer, text):
+    """Statuses a renderer shows under a column headed Status."""
+    found = []
+    for table in re.findall(r"<table>.*?</table>", renderer.render(text), re.S):
+        headers = [re.sub("<[^>]+>", "", h).strip().lower() for h in re.findall(r"<th[^>]*>(.*?)</th>", table, re.S)]
+        columns = [i for i, header in enumerate(headers) if "status" in header]
+        for row in re.findall(r"<tr>(.*?)</tr>", table.split("<tbody>")[-1], re.S):
+            cells = [re.sub("<[^>]+>", "", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+            for i in columns:
+                if i < len(cells):
+                    found += [word.lower() for word in _TABLE_STATUS.findall(cells[i])]
+    return found
+
+
+def test_the_reader_never_silently_misses_a_status_a_renderer_shows_in_a_table():
+    """Differential fuzz over table shapes. The unsafe direction is a status the page shows and the reader misses."""
+    from collections import Counter
+
+    markdown_it = pytest.importorskip("markdown_it")
+    renderer = markdown_it.MarkdownIt().enable("table")
+    base = "# Proof\n\n- Status: pass\n\n"
+    silent = []
+    for seed in range(3):
+        rng = random.Random(seed)
+        for _ in range(1500):
+            prefix = rng.choice(["", "", "", "> ", "- ", "  ", "   "])
+            lines = [prefix + rng.choice(_TABLE_HEADS), prefix + rng.choice(_TABLE_DELIMITERS)]
+            for _ in range(rng.randint(1, 3)):
+                cells = [rng.choice(_TABLE_CELLS) for _ in range(rng.choice([1, 2, 2, 2, 3]))]
+                lines.append(rng.choice(_TABLE_ROW_STYLES).format(" | ".join(cells)))
+            if rng.random() < 0.3:
+                lines.insert(rng.randint(0, len(lines)), "")
+            text = base + "\n".join(lines) + "\n"
+            counted = []
+            for status, number in receipts.visible_status_counts(text).items():
+                counted += [status] * number
+            counted.remove("pass")  # the declaration above the table
+            missing = Counter(_table_oracle(renderer, text)) - Counter(counted)
+            if missing and not receipts._scan_evidence(text)[1]:
+                silent.append((text, dict(missing)))
+    assert not silent, silent[:3]
+
+
 def test_blanking_a_comment_keeps_the_line_structure():
     text = "a\n<!--\nb\n-->\nc\n"
     blanked = receipts._evidence_view(text)
@@ -1376,12 +1435,12 @@ def test_a_table_the_row_reader_skips_withholds_eligibility(tmp_path, table):
     append(packet, "verification.md", f"\n{table}\n")
     eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
     assert eligibility["state"] == "undetermined"
-    assert any("does not start each row with a pipe" in reason for reason in eligibility["reasons"])
+    assert any("the status counter cannot parse" in reason for reason in eligibility["reasons"])
 
 
 def test_a_normal_table_and_a_setext_rule_are_not_flagged(tmp_path):
     packet = minimal_standard_packet(tmp_path)
-    append(packet, "verification.md", "\nHeading\n-------\n\n| Claim | Status |\n|:--|--:|\n| C-001 | pass |\n")
+    append(packet, "verification.md", "\nHeading\n-------\n\n| Claim | Status |\n|:---|---:|\n| C-001 | pass |\n")
     assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "open_to_decision"
 
 
@@ -1648,3 +1707,25 @@ def test_a_table_that_ends_at_a_blank_line_or_a_new_block_is_not_flagged(tmp_pat
     append(packet, "proof.md", f"\n| Check | Status |\n| --- | --- |\n| a | pass |{after}\n")
     eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
     assert not any("table body row" in reason for reason in eligibility["reasons"])
+
+
+@pytest.mark.parametrize("delimiter", ["| -- | -- |", "| - | - |", "|--|--|", "| :-: | :-: |", "| ---- | -- |"])
+def test_a_table_delimiter_with_fewer_than_three_hyphens_withholds_eligibility(tmp_path, delimiter):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n| Check | Status |\n{delimiter}\n| local | gap |\n")
+    eligibility = receipt_for(packet)["acceptance"]["release_eligibility"]
+    assert eligibility["state"] == "undetermined"
+    assert any("the status counter cannot parse" in reason for reason in eligibility["reasons"])
+
+
+def test_a_table_with_a_three_hyphen_delimiter_is_read_and_its_gap_counted(tmp_path):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", "\n| Check | Status |\n| --- | --- |\n| local | gap |\n")
+    assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "blocked"
+
+
+@pytest.mark.parametrize("quote", ["> ", "- "])
+def test_a_one_column_table_in_a_quote_or_list_withholds_eligibility(tmp_path, quote):
+    packet = minimal_quick_packet(tmp_path)
+    append(packet, "proof.md", f"\n{quote}| Status |\n{quote}| --- |\n{quote}| gap |\n")
+    assert receipt_for(packet)["acceptance"]["release_eligibility"]["state"] == "undetermined"
